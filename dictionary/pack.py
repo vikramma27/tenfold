@@ -12,7 +12,7 @@ TAMIL = re.compile('^[\u0b80-\u0bff\u200c0-9 .,;:!?()"“”‘’\'%/–—-]+$
 def clean(t): return t.strip() if t and TAMIL.match(t.strip()) and re.search('[\u0b80-\u0bff]', t) else ''
 def full(t):
     """A sentence may keep a name in Latin letters, but must be mostly Tamil."""
-    t = (t or '').strip(); n = len(re.findall('[\u0b80-\u0bff]', t)); return t if n and n > 2 * len(re.findall('[A-Za-z]', t)) and not re.search('[\u0900-\u0b7f\u0c00-\u0dff]', t) else ''
+    t = re.sub(r'ஃ(?=\s|$)', ':', (t or '').strip()); n = len(re.findall('[\u0b80-\u0bff]', t)); return t if n and n > 2 * len(re.findall('[A-Za-z]', t)) and not re.search('[\u0900-\u0b7f\u0c00-\u0dff]', t) else ''
 C = dict(zip('கஙசஞடணதநபமயரலவழளறனஜஷஸஹ', 'k n s n t n t n p m y r l v l l r n j s s h'.split()))
 def bones(t): return re.sub(r'(.)\1+', r'\1', ''.join(C.get(c, '') for c in t))
 def ebones(w):

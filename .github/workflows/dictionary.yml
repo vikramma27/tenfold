@@ -52,16 +52,20 @@ jobs:
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" indictranstoolkit ctranslate2 sentencepiece "huggingface_hub"
       - run: |
           python - <<'P'
-          from huggingface_hub import snapshot_download as g
-          g('adalat-ai/ct2-rotary-indictrans2-en-indic-1B', revision='8c37885dce1ce268a1f098916b4306368af3e8aa', local_dir='big')
+          from huggingface_hub import snapshot_download as g; import time
+          for k in range(8):
+              try: g('adalat-ai/ct2-rotary-indictrans2-en-indic-1B', revision='8c37885dce1ce268a1f098916b4306368af3e8aa', local_dir='big'); break
+              except Exception as e: print(e); time.sleep(20 * (k + 1))
           P
           python dictionary/translate.py big/en-indic-1b-ct2/ctranslate2_model in/todo/${{ matrix.n }}.jsonl ta-${{ matrix.n }}.jsonl eng_Latn tam_Taml
       - name: The single words back into English, as a check
         run: |
           python - <<'P'
-          from huggingface_hub import snapshot_download as g
+          from huggingface_hub import snapshot_download as g; import time
           import json
-          g('adalat-ai/ct2-rotary-indictrans2-indic-en-dist-200M', local_dir='back')
+          for k in range(8):
+              try: g('adalat-ai/ct2-rotary-indictrans2-indic-en-dist-200M', local_dir='back'); break
+              except Exception as e: print(e); time.sleep(20 * (k + 1))
           w = {y for x, y in map(json.loads, open('ta-${{ matrix.n }}.jsonl', encoding='utf-8')) if x[-1] not in '.!?' and x[0].islower() and y}
           open('words.jsonl', 'w', encoding='utf-8').writelines(json.dumps(x, ensure_ascii=False) + '\n' for x in w)
           P
