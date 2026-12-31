@@ -2,7 +2,7 @@ package tenfold.core
 
 /** Compares what was heard with what should have been said, by sound and not by spelling. */
 object Heard {
-    class Result(/** 0 to 1 */ val share: Double, /** For each letter of the word: was it there? */ val letters: BooleanArray, val best: String) { val good get() = share >= 0.78 }
+    class Result(/** 0 to 1 */ val share: Double, /** For each letter of the word: was it there? */ val letters: BooleanArray, val best: String) { val good get() = share >= 0.83 }
 
     /** [heard] may hold several words; the stretch that is closest to [word] counts. */
     fun compare(word: String, heard: String): Result {

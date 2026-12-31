@@ -31,7 +31,8 @@ class Words(private val c: Context) {
 
     /** The dictionary word behind something found in a text: "plummeted" is plummet. */
     fun base(found: String): String? { val w = found.trim().trim { !it.isLetter() }.lowercase().replace('’', '\''); if (w.isEmpty() || w.length > 40) return null
-        fun has(q: String) = all("SELECT w FROM word WHERE w=?", q) { it.getString(0) }.firstOrNull(); return has(w) ?: has(w.removeSuffix("'s")) ?: all("SELECT w FROM form WHERE f=?", w) { it.getString(0) }.firstOrNull() }
+        fun has(q: String) = all("SELECT w FROM word WHERE w=?", q) { it.getString(0) }.firstOrNull()
+        return has(w) ?: has(w.removeSuffix("'s")) ?: all("SELECT w FROM form WHERE f=?", w) { it.getString(0) }.firstOrNull() }
     fun zipf(word: String) = all("SELECT z FROM word WHERE w=?", word) { it.getDouble(0) }.firstOrNull()
 
     private val row = "SELECT id,w,z,act,ta,(SELECT en FROM sense WHERE word=word.id AND n=0) FROM word"; private fun row(x: Cursor) = Item(x.getInt(0), x.getString(1), x.getDouble(2), x.getString(3), x.getString(4), x.getString(5).orEmpty())
