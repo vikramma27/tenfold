@@ -15,6 +15,7 @@ KPOS = {'noun': 'noun', 'verb': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'pr
 BAD_TAGS = {'obsolete', 'archaic', 'vulgar', 'offensive', 'slur', 'derogatory', 'ethnic', 'nonstandard', 'misspelling', 'form-of', 'alt-of', 'abbreviation', 'initialism', 'dated', 'rare', 'dialectal', 'surname', 'given-name', 'Internet', 'pejorative'}
 UNFIT = re.compile(r'\b(sex\w*|genital\w*|penis|vagina\w*|breasts?|prostitut\w*|rap(e|ed|es|ist|ing)|suicid\w*|masturbat\w*|incest|erotic\w*|porn\w*|excrement|fa?eces|urinat\w*|semen|slur|nazi\w*|coitus|copulat\w*|orgasm\w*|anus|buttocks|whore|murder\w*|kill(s|ed|ing)?|negro|condom\w*|terroris\w*|intercourse|lewd|obscen\w*)\b', re.I)
 
+RUDE = set('shit fuck cunt cock prick pussy bitch bastard arse ass whore slut crap piss dick twat screw bonk shag hump fag faggot dyke nigger nigga spic kike retard wog coon chink paki'.split())
 def say(*a): print(*a, flush=True)
 
 # ---------- WordNet
@@ -45,7 +46,7 @@ WORD = re.compile(r"^[a-z][a-z'-]*[a-z]$|^[ai]$")
 def wanted(w):
     if WORD.match(w): return zipf(w) >= 1.35
     return ' ' in w and re.match(r'^[a-z]+( [a-z]+){1,2}$', w) and any(p == 'verb' for p, _ in entries.get(w, [])) and zipf(w) >= 2.2
-heads = {w for w in entries if wanted(w)}
+heads = {w for w in entries if wanted(w) and w not in RUDE}
 say(len(heads), 'headwords from WordNet')
 
 # ---------- Wiktionary
@@ -102,12 +103,12 @@ for w in sorted(heads | {w for w, x in wik.items() if x['gl'] and w not in entri
         y = synsets[sid]; d = tidy(y['d'])
         if not d or d in seen: continue
         seen.add(d); ants = [senses[t][0] for t in rel.get((w, sid), []) if t in senses]
-        s.append(dict(p=p, d=d, syn=[m for m in y['m'] if m != w and zipf(m) > 1][:6], ant=ants[:4], ex=y['ex'], lex=y['lex'], src='w'))
+        s.append(dict(p=p, d=d, syn=[m for m in y['m'] if m != w and zipf(m) > 1 and m.lower() not in RUDE][:6], ant=ants[:4], ex=y['ex'], lex=y['lex'], src='w'))
     if not s and x: s = [dict(p=p, d=d, syn=[], ant=[], ex=[], lex='', src='k') for p, d in x['gl'][:3]]
     if not s: continue
     z = zipf(w); au = sorted(x['audio']) if x else []
     ipa = (x['ipa'].get('uk') or x['ipa'].get('us') or x['ipa'].get('any') or '') if x else ''
-    words[w] = dict(w=w, z=round(z, 2), ipa=ipa, say=spell.respell(w, ipa), syl=spell.split(w, x['syl'] if x else None), audio=[(a, u) for _, a, u in au[:3]], orig=origin(x['orig']) if x else '', wta=x['ta'] if x else [], s=s[:5], wex=x['ex'] if x else [], bad=bool(x and x['bad']))
+    words[w] = dict(w=w, z=round(z, 2), ipa=ipa, say=spell.respell(w, ipa), syl=spell.split(w, x['syl'] if x else None), audio=[(a, u) for _, a, u in dict.fromkeys(au)][:3], orig=origin(x['orig']) if x else '', wta=x['ta'] if x else [], s=s[:5], wex=x['ex'] if x else [], bad=bool(x and x['bad']))
 for w in words: forms.pop(w, None)
 say(len(words), 'headwords', sum(len(x['s']) for x in words.values()), 'senses', sum(bool(x['say']) for x in words.values()), 'with a respelling', sum(bool(x['audio']) for x in words.values()), 'with a recording')
 
@@ -157,7 +158,7 @@ defs = enc([f"{w}: {words[w]['s'][0]['d']}" for w in core])
 acts = {a: enc(t) for a, t in ACTS.items()}; names = list(acts)
 sims = np.stack([(defs @ acts[a].T).max(1) for a in names], 1)
 for i, w in enumerate(core):
-    j = int(sims[i].argmax()); words[w]['act'] = names[j] if sims[i, j] > .30 else 'still'
+    j = int(sims[i].argmax()); words[w]['act'] = names[j] if sims[i, j] > .19 else 'still'
 say(collections.Counter(words[w]['act'] for w in core))
 near = defs @ defs.T; pos = np.array([words[w]['s'][0]['p'] for w in core])
 for i, w in enumerate(core):

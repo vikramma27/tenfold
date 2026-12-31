@@ -1,0 +1,62 @@
+package tenfold.app.ui
+
+import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.*
+import kotlin.math.*
+
+/** Seconds that run while there is something to see. After [calm] seconds without a touch the scene comes to rest and costs nothing. */
+@Stable class Clock { var t by mutableFloatStateOf(0f); internal var wakes by mutableIntStateOf(0); fun wake() { wakes++ }; internal var from = 0f; /** Seconds since the last [again]. */ val since get() = t - from; fun again() { from = t; wakes++ } }
+@Composable fun rememberClock(key: Any? = Unit, calm: Float = 16f, active: Boolean = true): Clock { val c = remember(key) { Clock() }; val still = LocalStill.current; val life by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    LaunchedEffect(c, c.wakes, still, active, life.isAtLeast(Lifecycle.State.RESUMED)) { if (!active || !life.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect; if (still) { c.t = c.from + 60f; return@LaunchedEffect }
+        var last = withFrameNanos { it }; var spent = 0f
+        while (spent < calm) { val now = withFrameNanos { it }; val d = ((now - last) / 1e9f).coerceAtMost(.05f); last = now; spent += d; c.t += d * (if (spent > calm - 3) ((calm - spent) / 3).coerceIn(0f, 1f) else 1f) } }
+    return c }
+
+/** What the air of a scene does. [vx],[vy]: where it drifts; [sx],[sy]: how it is stretched; then turbulence, how sharp the light is, sparks, rays. */
+class Air(val vx: Float, val vy: Float, val sx: Float, val sy: Float, val warp: Float, val sharp: Float, val spark: Float, val rays: Float)
+private val airs = mapOf(
+    "fall" to Air(0f, -.55f, 5f, .7f, .3f, 2.2f, .5f, 0f), "rise" to Air(0f, .22f, 1.4f, 1f, .8f, 2f, .4f, .7f), "burn" to Air(.03f, .5f, 2.6f, 1.3f, 1.8f, 1.6f, 1f, 0f), "freeze" to Air(0f, 0.01f, 3f, 3f, 2.6f, 4f, .5f, 0f), "flow" to Air(.12f, .02f, .8f, 4f, 1.4f, 2.4f, 0f, 0f),
+    "drift" to Air(-.09f, .05f, 1.2f, 1.8f, 1.8f, 1.7f, .3f, 0f), "shatter" to Air(.02f, 0f, 2f, 2f, .2f, 5f, .5f, .3f), "grow" to Air(0f, .06f, 2f, 1.2f, 1.3f, 2f, .5f, .2f), "glow" to Air(.02f, .02f, 1f, 1f, .8f, 1.5f, .5f, 1f), "dark" to Air(.03f, .01f, 1f, 1.4f, 1.9f, 3f, 0f, 0f), "fade" to Air(.02f, -.03f, 1.4f, 1f, .8f, 2f, .3f, 0f),
+    "tremble" to Air(.3f, .2f, 2f, 2f, .7f, 3f, 0f, 0f), "rush" to Air(-1.2f, .02f, .5f, 7f, .3f, 2.4f, .4f, 0f), "spin" to Air(.16f, .16f, 1.3f, 1.3f, 3f, 2.2f, .2f, 0f), "press" to Air(0f, -.03f, .7f, 5f, .3f, 2.6f, 0f, 0f), "spread" to Air(.05f, .05f, .8f, .8f, 1f, 2f, .8f, .3f), "hide" to Air(.03f, .01f, .9f, 2.4f, 1.6f, 3.4f, 0f, 0f),
+    "split" to Air(.04f, 0f, 1f, 1f, .5f, 2.4f, 0f, .4f), "weave" to Air(.05f, .05f, 5f, 5f, .8f, 2.6f, 0f, 0f), "pulse" to Air(.02f, .02f, 1f, 1f, 1f, 1.6f, .3f, .4f), "still" to Air(.012f, .004f, .7f, 1.8f, .6f, 2f, .2f, 0f), "" to Air(.03f, .03f, .9f, 1.3f, 1.2f, 2f, .4f, .5f))
+
+private const val CODE = """
+uniform float2 r; uniform float t; uniform float4 a; uniform float4 b; uniform float lift;
+layout(color) uniform half4 c0; layout(color) uniform half4 c1; layout(color) uniform half4 c2;
+float hash(float2 p) { p = fract(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(float2 p) { float2 i = floor(p); float2 f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + float2(1, 0)), f.x), mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y); }
+float fbm(float2 p) { float v = noise(p) * .55; p = p * 2.03 + 7.1; v += noise(p) * .28; p = p * 2.01 + 3.7; return v + noise(p) * .17; }
+half4 main(float2 xy) {
+  float2 u = (xy - .5 * r) / r.x; float2 q = u * a.zw * 2.2 + a.xy * t + 20.;
+  float w = fbm(q * 1.3 + 4. + t * .03); float n = fbm(q + b.x * (w - .5));
+  float d = length((u - float2(0, -.32 * r.y / r.x * .55)) * float2(1., 1.25));
+  float pool = smoothstep(1.05, .0, d);
+  float3 c = mix(float3(c0.rgb), float3(c1.rgb), smoothstep(.22, .95, n * .75 + pool * .55 * lift));
+  c += float3(c2.rgb) * pow(clamp(n * 1.35 - .25, 0., 1.), b.y * 2.) * pool * .55;
+  if (b.w > 0.) { float2 s = u - float2(0, -r.y / r.x * .62); float g = atan(s.x, s.y); float ray = noise(float2(g * 9. + t * .05, t * .12)) * noise(float2(g * 23. - t * .08, 3.)); c += float3(c2.rgb) * ray * b.w * smoothstep(1.7, .1, length(s)) * .55; }
+  if (b.z > 0.) { for (int k = 0; k < 2; k++) { float f = float(k); float2 g = u * (9. + 7. * f) + a.xy * t * (3. + 2. * f) + f * 9.; float2 i = floor(g); float2 o = float2(hash(i), hash(i + 7.3)) * .7 + .15; float s = hash(i + 3.1); float l = length(fract(g) - o); c += float3(c2.rgb) * smoothstep(.09, .0, l) * step(.72, s) * (.5 + .5 * sin(t * 3. * s + s * 40.)) * b.z; } }
+  c *= 1. - .5 * smoothstep(.45, 1.35, length(u * float2(1., r.x / r.y * 1.5)) * 1.25);
+  c += (hash(xy + fract(t) * 61.) - .5) * .035;
+  return half4(half3(clamp(c, 0., 1.)), 1.);
+}"""
+@RequiresApi(33) private class Lens { val s = RuntimeShader(CODE); val brush = ShaderBrush(s) }
+
+/** The moving air behind a scene. */
+@Composable fun Modifier.sky(act: String, g: Grade, clock: Clock, lift: Float = 1f): Modifier { val a = airs[act] ?: airs.getValue("")
+    if (Build.VERSION.SDK_INT >= 33) { val lens = remember { runCatching { Lens() }.getOrNull() }
+        if (lens != null) return drawBehind { val s = lens.s; s.setFloatUniform("r", size.width, size.height); s.setFloatUniform("t", clock.t); s.setFloatUniform("a", a.vx, a.vy, a.sx, a.sy); s.setFloatUniform("b", a.warp, a.sharp, a.spark, a.rays); s.setFloatUniform("lift", lift)
+            s.setColorUniform("c0", g.deep.toArgb()); s.setColorUniform("c1", g.body.toArgb()); s.setColorUniform("c2", g.high.toArgb()); drawRect(lens.brush) } }
+    // Before Android 13: three slow lamps.
+    return drawBehind { drawRect(g.deep); val t = clock.t; val w = size.width; val h = size.height
+        fun lamp(c: Color, x: Float, y: Float, r: Float, al: Float) = drawRect(Brush.radialGradient(listOf(c.copy(alpha = al), c.copy(alpha = 0f)), Offset(x * w, y * h), r * w))
+        lamp(g.body, .5f + .18f * sin(t * .3f + a.sx), .24f + .05f * cos(t * .23f), 1.15f, .95f * lift.coerceAtMost(1f)); lamp(g.high, .3f + .3f * sin(t * .21f), .12f, .8f, .16f + .12f * a.rays); lamp(g.body, .8f, .8f + .06f * sin(t * .17f), .9f, .35f)
+        if (a.spark > 0) for (i in 0 until 26) { val x = ((i * .381966f + a.vx * t * .3f) % 1f + 1f) % 1f; val y = ((i * .7548f - a.vy * t * .4f) % 1f + 1f) % 1f; drawCircle(g.high.copy(alpha = a.spark * (.25f + .25f * sin(t * 2 + i))), (1.2f + i % 3) * density, Offset(x * w, y * h)) } } }

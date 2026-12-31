@@ -48,7 +48,7 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: gathered, path: in, run-id: "${{ inputs.gathered || github.run_id }}", github-token: "${{ github.token }}" }
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q indictranstoolkit ctranslate2 sentencepiece "huggingface_hub"
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" indictranstoolkit ctranslate2 sentencepiece "huggingface_hub"
       - run: |
           python - <<'P'
           from huggingface_hub import snapshot_download as g
