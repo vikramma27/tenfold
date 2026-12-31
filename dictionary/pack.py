@@ -71,7 +71,7 @@ for i, x in enumerate(words, 1):
     for n, q in enumerate(e): db.execute('INSERT INTO line VALUES(?,?,?,?,?,?,?)', (i, n, q['s'], q['t'], full(ta.get(q['t'], '')), q['src'], q['ref'])); stat['line'] += 1
     for q in {p.strip() for p in t.split(',') if p.strip()}: db.execute('INSERT INTO tam VALUES(?,?)', (q, i))
 db.executemany('INSERT OR IGNORE INTO form VALUES(?,?)', [(f, w) for f, w in forms.items() if w in ids])
-db.executescript('CREATE INDEX a ON word(w); CREATE INDEX b ON word(z); CREATE INDEX c ON sense(word); CREATE INDEX d ON line(word); CREATE INDEX e ON tam(t); CREATE INDEX g ON word(core) WHERE core>0;')
+db.executescript('CREATE INDEX a ON word(w,z); CREATE INDEX b ON word(z); CREATE INDEX c ON sense(word); CREATE INDEX d ON line(word); CREATE INDEX e ON tam(t); CREATE INDEX g ON word(core) WHERE core>0;')
 db.execute('INSERT INTO info VALUES(?,?)', ('words', str(len(words)))); db.commit(); db.execute('VACUUM'); db.close()
 json.dump(urls, open(f'{OUT}/urls.json', 'w')); print(dict(stat), os.path.getsize(path) // 1024, 'KB')
 missing = [x['w'] for x in words if x.get('core') and not (ta.get(x['w']) or x['w'] in hand)]; print('no translation at all:', len(missing), missing[:20])

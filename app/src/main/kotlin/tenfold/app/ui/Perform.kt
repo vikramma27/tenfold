@@ -60,7 +60,7 @@ private fun pose(act: String, i: Int, n: Int, t: Float, o: Pose) { o.clear(); va
         "grow" -> { val e = spring(t - .12f - .13f * i, 6f, 4.4f); o.sy = e.coerceAtLeast(.001f); o.sx = .55f + .45f * smooth((t - .3f - .13f * i) / 1.1f); o.weight = .1f + .8f * smooth((t - .4f - .12f * i) / 1.7f); o.lean = .05f * sin(t * 1.3f + i * .8f) * smooth(t - 1.5f) }
         "glow" -> { o.alpha = smooth((t - abs(c) * 1.1f) / 1.0f); o.sx = 1 + .02f * sin(t * 1.4f); o.sy = o.sx }
         "dark" -> { o.alpha = smooth(t / 1.4f); o.y = .015f * sin(t * .7f + i) }
-        "fade" -> { val e = smooth((t - .7f - .1f * i) / 2.6f); o.alpha = smooth(t * 3) * (1 - .38f * e); o.weight = .95f - .9f * e; o.sy = 1 - .20f * e * u; o.sx = 1 - .05f * e; o.y = .10f * e * u }
+        "fade" -> { val e = smooth((t - .7f - .1f * i) / 2.6f); o.alpha = smooth(t * 3) * (1 - .28f * e); o.weight = .95f - .75f * e; o.sy = 1 - .20f * e * u; o.sx = 1 - .05f * e; o.y = .10f * e * u }
         "tremble" -> { o.alpha = smooth(t * 3); val a = .012f + .05f * max(0f, sin(t * 1.7f)).pow(4) + .09f * exp(-t * 2); o.x = a * sin(t * 47 + i * 5.3f); o.y = a * cos(t * 53 + i * 3.1f); o.turn = a * 60 * sin(t * 41 + i * 2.7f) }
         "rush" -> { val e = spring(t - .035f * (n - i), 6f, 5f); o.x = -9f * (1 - e); o.lean = -.24f * smooth(t * 2) - .5f * (1 - e).coerceIn(-1f, 1f); o.y = .008f * sin(t * 30 + i) * exp(-t * .2f) }
         "spin" -> { val e = out3((t - .06f * i) / 2.3f); o.turn = 540 * (1 - e) * s + (r - .5f) * 34 * e + 4 * sin(t * 1.1f + i); o.alpha = smooth((t - .06f * i) * 3); o.y = .10f * (rnd(i, 2) - .5f) * e; o.sx = .7f + .3f * e; o.sy = o.sx }
