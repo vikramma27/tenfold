@@ -49,7 +49,7 @@ class Cues(private val a: App) {
     companion object { const val CUE = 3 }
 }
 private fun BroadcastReceiver.work(c: Context, f: suspend (App) -> Unit) { val r = goAsync(); val a = c.app; a.scope.launch { try { withTimeoutOrNull(9500) { if (a.ready()) f(a) } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.e("Tenfold", "cue", e) } finally { runCatching { r.finish() } } } }
-class Alarm : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = { val evening = i.getBooleanExtra("evening", false); work(c) { it.cues.rang(evening) } } }
+class Alarm : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val evening = i.getBooleanExtra("evening", false); work(c) { it.cues.rang(evening) } } }
 class Touched : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val what = i.getStringExtra("what") ?: return; val w = i.getStringExtra("word") ?: return; work(c) { it.cues.touched(what, w, i.getStringExtra("extra").orEmpty()) } } }
 /** After a restart, a new version or another time zone the alarm has to be set again. */
 class Boot : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = work(c) { it.cues.plan() } }

@@ -54,7 +54,7 @@ def kept():
 r = subprocess.run(['adb', 'install', 'apks/a.apk'], capture_output=True, text=True); print(r.stdout, r.stderr); assert version() == '9.0.0'
 if API >= 33: sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')   # without it Android shows no message, and the page alone says to open the app again
 start(); greet(); assert not on('Tenfold is now', True), 'news on a new phone'
-touch('Start today's words', scroll=True); sit(3); touch('Back' if on('Back') else 'Close'); time.sleep(2); wait('Carry on', scroll=True)
+touch("Start today's words", scroll=True); sit(3); touch('Back' if on('Back') else 'Close'); time.sleep(2); wait('Carry on', scroll=True)
 
 # Nothing there, then nothing new.
 page(); look(); wait('I could not look just now', part=True); shot('no-answer')
@@ -72,13 +72,13 @@ wait("Open Android's settings", s=180, scroll=True); shot('one-step-left'); l = 
 touch("Open Android's settings"); n = next(x for x in (wait('Allow from this source', s=30),)); shot('settings'); tap(n); time.sleep(2); back()
 becomes('9.1.0'); print('replaced itself', flush=True)
 until('the message that it is ready', lambda: 'Tenfold 9.1.0 is ready' in sh('dumpsys notification --noredact'), 60)
-kept(); wait('Tenfold is now 9.1.0', scroll=True); shot('news'); touch('Good', scroll=True); assert not on('Tenfold is now 9.1.0')
+kept(); wait('Tenfold is now 9.1.0', scroll=True); shot('news'); touch('Continue', scroll=True); assert not on('Tenfold is now 9.1.0')
 # From now on by itself: nobody touches anything.
 mode.update(offer='c', how='good'); page(); touch('Install by itself', scroll=True); time.sleep(1); shot('by-itself'); sh('input swipe 540 700 540 1900 200'); time.sleep(1); look(); until('it is loaded', lambda: on('Version 9.2.0 is loaded', True), 120); time.sleep(2); assert version() == '9.1.0', 'not while somebody uses it'
 if API >= 31:
     sh('input keyevent 3'); becomes('9.2.0', 420); print('nobody touched anything', flush=True)
 else: touch('Install now', scroll=True); becomes('9.2.0')
-kept(); wait('Tenfold is now 9.2.0', scroll=True); touch('Good', scroll=True)
+kept(); wait('Tenfold is now 9.2.0', scroll=True); touch('Continue', scroll=True)
 # The same version once more.
 when = lambda: re.search(r'lastUpdateTime=(.*)', sh(f'dumpsys package {PKG}'))[1]; page(); look(); wait('You have the newest version'); w = when(); touch('Install this version again', scroll=True); m = find('Use mobile data'); tap(m) if m is not None else None
 until('installed again', lambda: when() != w or (agree() and False), 150); kept(); assert not on('Tenfold is now', True)
