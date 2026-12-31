@@ -103,6 +103,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.recorded != ''
         with: { name: recordings, path: rec, run-id: "${{ inputs.recorded }}", github-token: "${{ github.token }}" }
+      - name: Tamil words by people
+        run: |
+          curl -fsSL --retry 4 -A tenfold-dictionary-build/1.0 -o tawiktionary.xml.bz2 https://dumps.wikimedia.org/tawiktionary/latest/tawiktionary-latest-pages-articles.xml.bz2
+          python3 dictionary/people.py tawiktionary.xml.bz2 in/words.jsonl in/people.json
       - run: python3 dictionary/pack.py in ta out
       - run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ffmpeg > /dev/null && python3 dictionary/record.py out && ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -111,5 +115,5 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gzip -9 -k out/words.db; T=words-${{ github.run_number }}
-          gh release create $T out/words.db.gz out/voices.bin --prerelease --target "$GITHUB_SHA" --title "Dictionary $T" --notes "Data for building the app. Not an app version. Words: Open English WordNet, Wiktionary, Tatoeba; Tamil: IndicTrans2 and Wiktionary; recordings: Wikimedia Commons."
+          gh release create $T out/words.db.gz out/voices.bin --prerelease --target "$GITHUB_SHA" --title "Dictionary $T" --notes "Data for building the app. Not an app version. Words: Open English WordNet, Wiktionary, Tatoeba; Tamil: Tamil Wiktionary, Wiktionary and IndicTrans2; recordings: Wikimedia Commons."
           sha256sum out/words.db.gz out/voices.bin | tee -a "$GITHUB_STEP_SUMMARY"

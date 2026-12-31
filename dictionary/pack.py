@@ -4,6 +4,7 @@ G, T, OUT = sys.argv[1:4]; here = os.path.dirname(os.path.abspath(__file__)); os
 words = [json.loads(l) for l in open(f'{G}/words.jsonl', encoding='utf-8')]; forms = json.load(open(f'{G}/forms.json'))
 load = lambda k: dict(json.loads(l) for f in glob.glob(f'{T}/**/{k}-*.jsonl', recursive=True) for l in open(f, encoding='utf-8'))
 ta, back = load('ta'), load('back'); print(len(words), 'words', len(ta), 'translations', len(back), 'back')
+people = json.load(open(f'{G}/people.json', encoding='utf-8')) if os.path.exists(f'{G}/people.json') else {}
 hand = {}
 for l in open(f'{here}/hand.txt', encoding='utf-8'):
     if l.strip() and l[0] != '#': p = l.rstrip('\n').split('|'); hand[p[0]] = p
@@ -23,7 +24,16 @@ stem = lambda w: re.sub(r'(ingly|edly|ness|ing|ied|ies|ely|ed|es|ly|s|e|y)$', ''
 def word_ta(x):
     if x['w'] in hand: return hand[x['w']][3], 3
     seen = list(dict.fromkeys(t for t, _ in x['wta'] if clean(t)))
-    if seen: return ', '.join(seen[:4]), 2
+    # What people wrote: first what the translator also came to for the word or its first meanings, then in the order they wrote it.
+    heard = ' '.join([ta.get(x['w'], '')] + [ta.get(s['d'][0].upper() + s['d'][1:] + '.', '') for s in x['s'][:2]]); near = {q[:4] for q in re.findall('[\u0b80-\u0bff]+', heard) if len(q) > 3}
+    own = [p for p in people.get(x['w'], []) if clean(p) and not borrowed(x['w'], p)]
+    own.sort(key=lambda p: -any(q[:4] in near for q in p.split() if len(q) > 3))
+    seen = list(dict.fromkeys(seen + own))
+    if seen:
+        got = []
+        for p in seen:
+            if len(got) < 4 and not any(p in g or g in p for g in got) and sum(map(len, got)) + len(p) < 60: got.append(p)
+        return ', '.join(got or seen[:1]), 2
     m = clean(ta.get(x['w'], '')).rstrip('.')
     if not m or len(m.split()) > 4: return '', 0
     b = {stem(q) for q in re.findall('[a-z]+', back.get(ta[x['w']], '').lower())}; ok = {stem(x['w'])} | {stem(q) for s in x['s'] for q in s['syn']}
