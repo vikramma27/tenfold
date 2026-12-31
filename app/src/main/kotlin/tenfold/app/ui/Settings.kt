@@ -58,7 +58,7 @@ private fun clock(m: Int) = "%d:%02d %s".format((m / 60 % 24).let { if (it % 12 
     // For fingers that do not drag, and for screen readers.
     @Composable fun step(label: String, wake: Boolean) = Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Say(label, Modifier.weight(1f), weight = 550)
         fun by(m: Int) { val n = if (wake) x.copy(wake = (x.wake + m + 1440) % 1440) else x.copy(sleep = (x.sleep + m + 1440) % 1440); if ((n.sleep - n.wake + 1440) % 1440 >= 240) set(n) }
-        Round(Sign.MINUS, "$label earlier", size = 48.dp) { by(-30) }; Say(clock(if (wake) x.wake else x.sleep), Modifier.width(84.dp), weight = 700, align = androidx.compose.ui.text.style.TextAlign.Center); Round(Sign.PLUS, "$label later", size = 48.dp) { by(30) } }
+        Round(Sign.MINUS, "$label earlier", size = 48.dp) { by(-30) }; Say(clock(if (wake) x.wake else x.sleep), Modifier.widthIn(min = 84.dp), weight = 700, lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center); Round(Sign.PLUS, "$label later", size = 48.dp) { by(30) } }
     step("Up", true); step("To bed", false) }
 
 @Composable fun Voices() = Sheet("Voices and speaking", "flow") { val a = LocalApp.current; val t by a.diary.taste.collectAsState(); Say("Most words are said by real people already. These add a natural voice for meanings and sentences, and one part that listens when you say a word. They run on the phone, without internet, once they are here.", color = ink.soft); Spacer(Modifier.height(22.dp)); for (p in Pack.entries) PackCard(p)

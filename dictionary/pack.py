@@ -26,7 +26,7 @@ def word_ta(x):
     seen = list(dict.fromkeys(t for t, _ in x['wta'] if clean(t)))
     # What people wrote: first what the translator also came to for the word or its first meanings, then in the order they wrote it.
     heard = ' '.join([ta.get(x['w'], '')] + [ta.get(s['d'][0].upper() + s['d'][1:] + '.', '') for s in x['s'][:2]]); near = {q[:4] for q in re.findall('[\u0b80-\u0bff]+', heard) if len(q) > 3}
-    own = [p for p in people.get(x['w'], []) if clean(p) and not borrowed(x['w'], p)]
+    own = [p for p in people.get(x['w'], []) if clean(p) and not borrowed(x['w'], p) and not re.search('ாகும்$', p.strip(' .'))]
     own.sort(key=lambda p: -any(q[:4] in near for q in p.split() if len(q) > 3))
     seen = list(dict.fromkeys(seen + own))
     if seen:
