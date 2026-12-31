@@ -1,0 +1,23 @@
+"""The ways a word can perform on the screen, and meanings that call for each."""
+ACTS = {
+ 'fall': ['to drop suddenly and steeply', 'to sink, decline or collapse', 'falling down', 'a sudden decrease'],
+ 'rise': ['to go up, climb or increase', 'lifted high, lofty', 'to improve or be promoted', 'proud and grand'],
+ 'burn': ['on fire, burning, very hot', 'fierce anger', 'intense passionate eagerness', 'to provoke or inflame'],
+ 'freeze': ['very cold, frozen, icy', 'unfriendly and without feeling', 'stiff, unable to move', 'strict and severe'],
+ 'flow': ['moving smoothly like water', 'fluent and graceful', 'liquid pouring or streaming', 'flexible and easily changed'],
+ 'drift': ['lasting a very short time', 'vague, thin, like smoke or mist', 'dreamy, wandering without purpose', 'to vanish or fade away'],
+ 'shatter': ['easily broken, fragile', 'to break into pieces', 'to destroy completely', 'violent, sudden damage'],
+ 'grow': ['to grow, flourish or develop', 'abundant and fertile', 'to begin, a new start', 'to feed, support and encourage'],
+ 'glow': ['bright, shining, full of light', 'happy, cheerful, delighted', 'clear and easy to understand', 'brilliant, clever and wise'],
+ 'dark': ['dark, gloomy, hidden from light', 'sad and without hope', 'evil, wicked, sinister', 'mysterious and difficult to understand'],
+ 'tremble': ['nervous, afraid, shaking', 'uncertain and hesitating', 'fear and alarm', 'timid, shy, easily frightened'],
+ 'rush': ['very fast, quick, hurried', 'full of energy and activity', 'done in haste without thinking', 'eager and impatient'],
+ 'spin': ['turning round and round', 'confused, dizzy, chaotic', 'changing often and unpredictably', 'complicated and twisted'],
+ 'press': ['heavy, a burden', 'to force, press or crush', 'to limit or restrict', 'stubborn, firm, not giving way'],
+ 'spread': ['to spread widely everywhere', 'huge, vast in extent', 'to scatter in many directions', 'happening everywhere'],
+ 'hide': ['secret, concealed from view', 'to deceive or pretend', 'sly, cunning, dishonest', 'silent and saying little'],
+ 'split': ['to separate or divide', 'disagreement, quarrel, conflict', 'opposite and contradictory', 'to cut off or abandon'],
+ 'weave': ['to join together, connect', 'friendly and fond of company', 'to cooperate or agree', 'careful, thorough, exact in detail'],
+ 'pulse': ['deep feeling, love and affection', 'kind and generous', 'alive and vigorous', 'loud repeated sound'],
+ 'still': ['calm, quiet, peaceful', 'patient and accepting', 'permanent, unchanging', 'simple and plain'],
+}
