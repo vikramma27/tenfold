@@ -14,7 +14,7 @@ Tenfold is a free English–Tamil dictionary for Android that teaches at least t
 - **It knows what you know.** Eighteen words measure your level. Every word is then *new to you*, *half known* or *known*, and you can move any of them. The ten of the day come from just beyond what you know. One you knew already does not count; another takes its place.
 - **Words stay.** After a few scenes each new word is asked again, in six different ways, and later it returns just before you would forget it (FSRS).
 - **It comes to you.** New words, short questions you answer right in the message, and a look back in the evening. It learns which hours suit you and grows quiet when you do not answer.
-- **Listen and speak.** People's recordings for the words to learn; natural Indian English and Tamil voices, and an ear that shows which letters were clear, as optional downloads that run on the phone.
+- **Listen and speak.** People's recordings for the words to learn; natural Indian English and Tamil voices, and a pronunciation check that shows which letters were clear, as optional downloads that run on the phone.
 - **In the wild.** Mark a word in any app to look it up, or share a text to Tenfold and pick the words worth learning from it.
 - **Private.** No account, no advertising, no counting. It works without internet.
 
@@ -29,7 +29,7 @@ Download the file on your phone, open it, and allow your browser to install apps
 | `app` | The Android app: Kotlin and Compose, without a ready-made design kit |
 | `core` | What needs no phone: memory, level, choice of the ten, comparison of sounds, times of messages |
 | `voice` | The voices (ONNX Runtime 1.28) |
-| `ear` | The ear: a small Rust bridge to Telegram's TinyASR |
+| `ear` | The pronunciation check: a small Rust bridge to Telegram's TinyASR |
 | `dictionary` | Builds the dictionary from Open English WordNet, Wiktionary, Tatoeba and Wikimedia Commons, with Tamil from the Tamil Wiktionary and AI4Bharat's IndicTrans2 |
 | `site` | The website |
 
