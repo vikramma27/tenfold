@@ -67,3 +67,23 @@ jobs:
           python dictionary/translate.py "$(dirname "$(find back -name model.bin | head -1)")" words.jsonl back-${{ matrix.n }}.jsonl tam_Taml eng_Latn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "tamil-${{ matrix.n }}", path: "*-${{ matrix.n }}.jsonl", retention-days: 30 }
+  pack:
+    needs: [gather, translate]
+    if: ${{ !cancelled() && !inputs.stop && (needs.translate.result == 'success' || inputs.translated) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: gathered, path: in, run-id: "${{ inputs.gathered || inputs.translated || github.run_id }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "tamil-*", path: ta, run-id: "${{ inputs.translated || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: python3 dictionary/pack.py in ta out
+      - run: sudo apt-get install -y -q ffmpeg > /dev/null && python3 dictionary/record.py out && ls -l out
+      - name: Keep it where the app build finds it
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gzip -9 -k out/words.db; T=words-${{ github.run_number }}
+          gh release create $T out/words.db.gz out/voices.bin --prerelease --target "$GITHUB_SHA" --title "Dictionary $T" --notes "Data for building the app. Not an app version. Words: Open English WordNet, Wiktionary, Tatoeba; Tamil: IndicTrans2 and Wiktionary; recordings: Wikimedia Commons."
+          sha256sum out/words.db.gz out/voices.bin | tee -a "$GITHUB_STEP_SUMMARY"

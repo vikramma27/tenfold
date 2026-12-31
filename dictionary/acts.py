@@ -19,5 +19,6 @@ ACTS = {
  'split': ['to separate or divide', 'disagreement, quarrel, conflict', 'opposite and contradictory', 'to cut off or abandon'],
  'weave': ['to join together, connect', 'friendly and fond of company', 'to cooperate or agree', 'careful, thorough, exact in detail'],
  'pulse': ['deep feeling, love and affection', 'kind and generous', 'alive and vigorous', 'loud repeated sound'],
+ 'fade': ['to become smaller, weaker or fewer', 'to dry up and wither', 'thin, poor, not enough', 'tired and without energy'],
  'still': ['calm, quiet, peaceful', 'patient and accepting', 'permanent, unchanging', 'simple and plain'],
 }
