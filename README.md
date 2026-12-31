@@ -14,7 +14,7 @@ Tenfold is a free English–Tamil dictionary for Android that teaches at least t
 - **It knows what you know.** Eighteen words measure your level. Every word is then *new to you*, *half known* or *known*, and you can move any of them. The ten of the day come from just beyond what you know. One you knew already does not count; another takes its place.
 - **Words stay.** After a few scenes each new word is asked again, in six different ways, and later it returns just before you would forget it (FSRS).
 - **It comes to you.** New words, short questions you answer right in the message, and a look back in the evening. It learns which hours suit you and grows quiet when you do not answer.
-- **Listen and speak.** People's recordings for the words to learn; natural Indian English and Tamil voices, and a pronunciation check that shows which letters were clear, as optional downloads that run on the phone.
+- **Listen and speak.** People's recordings for more than half of the words to learn, a voice for all the others; natural Indian English and Tamil voices, and a pronunciation check that shows which letters were clear, as optional downloads that run on the phone.
 - **In the wild.** Mark a word in any app to look it up, or share a text to Tenfold and pick the words worth learning from it.
 - **Private.** No account, no advertising, no counting. It works without internet.
 
