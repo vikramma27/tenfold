@@ -1,0 +1,25 @@
+name: Tools
+description: Java, Gradle, the NDK, the ear and the dictionary
+inputs: { abi: { description: "arm64-v8a or x86_64", required: true } }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with: { distribution: temurin, java-version: 21 }
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with: { gradle-version: 9.9.4 }
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: ear
+      with: { path: app/src/main/jniLibs, key: "ear-${{ inputs.abi }}-${{ hashFiles('ear/Cargo.toml', 'ear/src/**') }}" }
+    - name: The ear
+      if: steps.ear.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null || true
+        export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+        case ${{ inputs.abi }} in arm64-v8a) rustup target add aarch64-linux-android;; x86_64) rustup target add x86_64-linux-android;; esac
+        cargo install cargo-ndk --locked --quiet
+        cd ear && cargo ndk -t ${{ inputs.abi }} -P 28 -o ../app/src/main/jniLibs build --release; ls -lR ../app/src/main/jniLibs
+    - name: The dictionary
+      shell: bash
+      run: bash tools/words.sh

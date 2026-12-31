@@ -10,7 +10,7 @@ jobs:
     strategy: { matrix: { v: ["a:90:9.0.0", "b:91:9.1.0", "c:92:9.2.0"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/build
+      - uses: ./.github/actions/setup
         with: { abi: x86_64 }
       - name: One of three versions, not signed yet
         id: b

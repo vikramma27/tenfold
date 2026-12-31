@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ needs.plan.outputs.sha }}" }
-      - uses: ./.github/actions/build
+      - uses: ./.github/actions/setup
         with: { abi: arm64-v8a }
       - name: Build and sign
         env: { KEY: "${{ secrets.SIGNING_KEY }}", SIGNING_PASSWORD: "${{ secrets.SIGNING_PASSWORD }}" }
@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ needs.plan.outputs.sha }}" }
-      - uses: ./.github/actions/build
+      - uses: ./.github/actions/setup
         with: { abi: x86_64 }
       - name: Build with a key that is thrown away
         env: { SIGNING_PASSWORD: thrown-away }
