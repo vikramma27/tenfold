@@ -5,6 +5,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.*
 import androidx.compose.runtime.*
@@ -66,10 +67,9 @@ private val pill = RoundedCornerShape(50)
 @Composable fun Soft(text: String, m: Modifier = Modifier, enabled: Boolean = true, on: () -> Unit) = Box(m.heightIn(min = 52.dp).tap(enabled = enabled, shape = pill, on = on).background(ink.ink.copy(alpha = .13f)).padding(horizontal = 20.dp, vertical = 12.dp), Alignment.Center) { Say(text, size = 16.sp, weight = 550, align = TextAlign.Center) }
 @Composable fun Round(sign: Sign, label: String, m: Modifier = Modifier, size: Dp = 52.dp, strong: Boolean = false, on: () -> Unit) = Box(m.size(size).tap(label, shape = CircleShape, on = on).background(if (strong) ink.high else ink.ink.copy(alpha = .13f)).semantics { contentDescription = label }, Alignment.Center) { Mark(sign, if (strong) ink.deep else ink.ink, size * .46f) }
 @Composable fun Switch(text: String, more: String?, on: Boolean, set: (Boolean) -> Unit) { val x by animateFloatAsState(if (on) 1f else 0f, spring(.6f, 500f), label = "switch"); val i = ink
-    Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = set).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch, onValueChange = set).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f)) { Say(text, weight = 550); if (more != null) Quiet(more) }
         Canvas(Modifier.size(54.dp, 32.dp)) { drawRoundRect(lerp(i.ink.copy(alpha = .2f), i.high, x), cornerRadius = CornerRadius(size.height / 2)); drawCircle(if (x > .5f) i.deep else i.ink, size.height * (.3f + .06f * x), Offset(size.height / 2 + (size.width - size.height) * x, size.height / 2)) } } }
-private fun Modifier.toggleable(v: Boolean, role: Role, onValueChange: (Boolean) -> Unit) = this.then(androidx.compose.foundation.selection.run { Modifier.toggleable(value = v, role = role, onValueChange = onValueChange) })
 @Composable fun Chip(text: String, on: Boolean, m: Modifier = Modifier, tap: () -> Unit) = Box(m.heightIn(min = 44.dp).tap(role = Role.Tab, shape = pill, on = tap).background(if (on) ink.ink else ink.ink.copy(alpha = .1f)).semantics { selected = on }.padding(horizontal = 16.dp, vertical = 9.dp), Alignment.Center) { Say(text, size = 15.sp, color = if (on) ink.deep else ink.ink, weight = 550) }
 
 /** The signs of the app, drawn with one pen. */

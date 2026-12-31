@@ -1,0 +1,40 @@
+package tenfold.app
+
+import android.app.PendingIntent
+import android.appwidget.*
+import android.content.*
+import android.graphics.*
+import android.net.Uri
+import android.os.Bundle
+import android.text.*
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.res.ResourcesCompat
+import kotlinx.coroutines.*
+import tenfold.app.ui.gradeOf
+
+/** Draws a word as a small film poster, for messages, the home screen and sharing. */
+object Poster {
+    fun draw(c: Context, e: Entry, w: Int, h: Int, title: String? = null): Bitmap { val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val k = Canvas(b); val g = gradeOf(e.act); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG); k.drawColor(g.deep.toArgb())
+        fun lamp(color: Int, x: Float, y: Float, r: Float, a: Int) { p.shader = RadialGradient(x, y, r, Color.argb(a, Color.red(color), Color.green(color), Color.blue(color)), Color.argb(0, Color.red(color), Color.green(color), Color.blue(color)), Shader.TileMode.CLAMP); k.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p) }
+        lamp(g.body.toArgb(), w * .3f, h * .1f, w * .95f, 255); lamp(g.high.toArgb(), w * .95f, h * -.1f, w * .6f, 110); lamp(g.body.toArgb(), w * .9f, h * 1.1f, w * .6f, 150); p.shader = null
+        val pad = minOf(w * .055f, h * .11f); val loud = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = ResourcesCompat.getFont(c, R.font.anybody); color = g.ink.toArgb() }; val room = w - 2 * pad; var size = h * .34f; loud.textSize = size
+        var wide = 50; for (x in 150 downTo 50 step 5) { loud.fontVariationSettings = "'wght' 800, 'wdth' $x"; wide = x; if (loud.measureText(e.word) <= room) break }; if (loud.measureText(e.word) > room) { size *= room / loud.measureText(e.word); loud.textSize = size }
+        fun text(s: String, font: Int, sz: Float, color: Int, lines: Int): StaticLayout { val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = ResourcesCompat.getFont(c, font); textSize = sz; this.color = color; fontVariationSettings = "'wght' 520" }; return StaticLayout.Builder.obtain(s, 0, s.length, t, room.toInt()).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build() }
+        val soft = g.ink.copy(alpha = .8f).toArgb(); val small = h * .085f; var y = pad - loud.fontMetrics.ascent * .80f; k.drawText(e.word, pad - size * .03f, y, loud); y += h * .05f
+        for (l in listOfNotNull(e.say.ifEmpty { null }?.let { text(it, R.font.anek_latin, small, g.high.toArgb(), 1) }, text(title ?: e.meaning, R.font.anek_latin, small * 1.04f, soft, 2), e.short.ifEmpty { null }?.takeIf { title == null }?.let { text(it, R.font.anek_tamil, small, g.ink.toArgb(), 1) })) { if (y + l.height > h - pad * .5f) break; k.save(); k.translate(pad, y); l.draw(k); k.restore(); y += l.height + h * .018f }
+        return b }
+    /** Which of today's words the home screen shows: the next one to learn, else the one most likely to fade. */
+    fun current(a: App): String? { val t = a.diary.days.value["${dayOf()}"] ?: return null; val m = a.diary.marks.value; return t.words.firstOrNull { (m[it]?.met ?: 0) == 0L } ?: t.words.filter { it !in t.done }.minByOrNull { m[it]?.last ?: 0 } ?: t.words.getOrNull((System.currentTimeMillis() / 3_600_000 % t.words.size.coerceAtLeast(1)).toInt()) }
+    suspend fun widgets(a: App) { val m = AppWidgetManager.getInstance(a); val ids = m.getAppWidgetIds(ComponentName(a, Card::class.java)); if (ids.isEmpty() || !a.started.value || !a.diary.taste.value.ready) return
+        withContext(Dispatchers.Default) { a.days.today(); val w = current(a) ?: return@withContext; val e = a.words.entry(w) ?: return@withContext
+            for (id in ids) { val o = m.getAppWidgetOptions(id); val d = a.resources.displayMetrics.density; val x = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 480) * d).toInt(); val y = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120).coerceIn(60, 320) * d).toInt(); val f = minOf(1f, 900f / x)
+                val v = RemoteViews(a.packageName, R.layout.card); v.setImageViewBitmap(R.id.picture, draw(a, e, (x * f).toInt(), (y * f).toInt())); v.setContentDescription(R.id.picture, "${e.word}: ${e.meaning}"); v.setOnClickPendingIntent(R.id.picture, open(a, w)); runCatching { m.updateAppWidget(id, v) } } } }
+    fun open(a: Context, word: String?, show: Boolean = false): PendingIntent = PendingIntent.getActivity(a, 0, Intent(a, Main::class.java).setAction("tenfold.open").setData(Uri.fromParts("tenfold", (if (show) "show" else "word") + ":" + word.orEmpty(), null)).putExtra("word", word).putExtra("show", show).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+}
+
+/** The word on the home screen. */
+class Card : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = work(c); override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle?) = work(c)
+    private fun work(c: Context) { val r = goAsync(); val a = c.app; a.scope.launch { try { if (withTimeoutOrNull(9000) { a.ready() } == true) Poster.widgets(a) } finally { runCatching { r.finish() } } } }
+}

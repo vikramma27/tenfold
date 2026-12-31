@@ -11,8 +11,10 @@ def get(u):
             time.sleep(min(60, int(e.headers.get('Retry-After') or 0) or 4 * 2 ** k))
         except OSError: time.sleep(3)
     return None
+old = json.load(open('rec/names.json')) if os.path.exists('rec/names.json') else {}
 def one(it):
     w, l = it
+    if old.get(w) and os.path.exists(f'rec/{w}.ogg'): return w, old[w]
     for name, u in l:
         b = get(u)
         if not b: continue
@@ -31,6 +33,7 @@ with ThreadPoolExecutor(3) as ex:
     for n, r in enumerate(ex.map(one, urls.items())):
         done.append(r)
         if n % 200 == 0: print(n, 'of', len(urls), round(time.time() - t), 's', dict(why), flush=True)
+json.dump({w: n for w, n in done if n}, open('rec/names.json', 'w'))
 db = sqlite3.connect(f'{OUT}/words.db'); at = 0
 with open(f'{OUT}/voices.bin', 'wb') as o:
     for w, name in done:

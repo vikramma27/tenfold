@@ -1,0 +1,86 @@
+{
+ "indian": {
+  "folder": "in",
+  "bytes": 91015147,
+  "files": [
+   {
+    "path": "config.json",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english/resolve/c2b1dd7607a2198483a7373a4d861e6663cc1c7c/config.json",
+    "bytes": 3092,
+    "sha256": "73cfcb310c4074b35a8315050d366fbc169ecefb85be3bcfae9901b09298e1f9"
+   },
+   {
+    "path": "onnx/text_encoder.onnx",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english/resolve/c2b1dd7607a2198483a7373a4d861e6663cc1c7c/onnx/text_encoder.onnx",
+    "bytes": 17692766,
+    "sha256": "e2e6f4cac08a0b4f8a39e4306df42066930b90fbce27a70453aaa68f91c74873"
+   },
+   {
+    "path": "onnx/flow_decoder.onnx",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english/resolve/c2b1dd7607a2198483a7373a4d861e6663cc1c7c/onnx/flow_decoder.onnx",
+    "bytes": 19169253,
+    "sha256": "5b6a911751f8dfd8e01feb05ae281c4bfde7cb6df2e90ae7870b3685dc582d05"
+   },
+   {
+    "path": "onnx/vocoder.onnx",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-tamil/resolve/17681b67fe591d4594a9d2da2efe116ce49575fd/onnx/vocoder.onnx",
+    "bytes": 54150036,
+    "sha256": "44d36238a761750447038895ab194e2378f6f4ba2c2d089a4766fa52810ef353"
+   }
+  ]
+ },
+ "tamil": {
+  "folder": "ta",
+  "bytes": 91113601,
+  "files": [
+   {
+    "path": "config.json",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-tamil/resolve/17681b67fe591d4594a9d2da2efe116ce49575fd/config.json",
+    "bytes": 3087,
+    "sha256": "d113ecb455b9936654f48e73553a267048944f9999437316322c834a87be14c8"
+   },
+   {
+    "path": "onnx/text_encoder.onnx",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-tamil/resolve/17681b67fe591d4594a9d2da2efe116ce49575fd/onnx/text_encoder.onnx",
+    "bytes": 17687134,
+    "sha256": "913df02b6f584c6725ee74c955d7c55544ae5aab62bf66e3f8eb422612f41b67"
+   },
+   {
+    "path": "onnx/flow_decoder.onnx",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-tamil/resolve/17681b67fe591d4594a9d2da2efe116ce49575fd/onnx/flow_decoder.onnx",
+    "bytes": 19169253,
+    "sha256": "0cd773b1069dae3a79b9925026a9529a2bb2c4277f219ff76d469a7fcab1eabe"
+   },
+   {
+    "path": "onnx/vocoder.onnx",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-tamil/resolve/17681b67fe591d4594a9d2da2efe116ce49575fd/onnx/vocoder.onnx",
+    "bytes": 54150036,
+    "sha256": "44d36238a761750447038895ab194e2378f6f4ba2c2d089a4766fa52810ef353"
+   },
+   {
+    "path": "indic_tiny_tts/textnorm/_translit/lexicon/ta.tsv.gz",
+    "url": "https://huggingface.co/sulabhkatiyar/indic-tiny-tts-tamil/resolve/17681b67fe591d4594a9d2da2efe116ce49575fd/indic_tiny_tts/textnorm/_translit/lexicon/ta.tsv.gz",
+    "bytes": 104091,
+    "sha256": "c2ca3d4f461ec9c460f76ccf744513227a53302bbd52a95ac65e61efa5259e6f"
+   }
+  ]
+ },
+ "ear": {
+  "folder": "ear",
+  "bytes": 34138702,
+  "files": [
+   {
+    "path": "en.tzf.gz",
+    "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-es-it-pt.tzf.gz",
+    "bytes": 32201841,
+    "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+   },
+   {
+    "path": "vad.onnx.gz",
+    "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz",
+    "bytes": 1936861,
+    "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+   }
+  ]
+ }
+}

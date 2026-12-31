@@ -11,3 +11,9 @@ __pycache__/
 /shots/
 node_modules/
 .claude/
+
+app/src/main/assets/words.db
+app/src/main/assets/words.tag
+app/src/main/assets/voices.bin
+app/src/main/jniLibs/
+ear/target/

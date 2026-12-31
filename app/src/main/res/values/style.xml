@@ -1,0 +1,5 @@
+<resources>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">#FF17060D</item><item name="android:windowLightStatusBar">false</item></style>
+    <style name="Wild" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowIsTranslucent">true</item><item name="android:windowBackground">@android:color/transparent</item><item name="android:windowContentOverlay">@null</item></style>
+    <string name="card">The word you are learning, on your home screen</string><string name="look">Look up in Tenfold</string><string name="pick">Find new words</string>
+</resources>

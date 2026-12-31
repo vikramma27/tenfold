@@ -1,0 +1,3 @@
+-keep class ai.onnxruntime.** { *; }
+-keep class tenfold.app.Ear { *; }
+-keep class tenfold.app.Ear$Companion { *; }

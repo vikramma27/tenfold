@@ -32,11 +32,9 @@ fun DrawScope.iris(blades: List<Blade>, open: Float, turn: Float, center: Offset
 /** Which blade lies under the finger, or -1 for the opening and the outside. */
 private fun blade(p: Offset, c: Offset, radius: Float, open: Float, turn: Float): Int { val d = p - c; val r = d.getDistance(); if (r > radius) return -1; val hole = radius * (.07f + .60f * open); if (r < hole * .9f) return -2; val a = atan2(d.y, d.x); val swirl = acos((hole * .95f / r).coerceIn(-1f, 1f)); val k = ((a - turn - open * 1.15f - swirl) / (2 * PI) * 10); return ((floor(k).toInt() % 10) + 10) % 10 }
 
-@Composable fun Iris(blades: List<Blade>, open: Float, m: Modifier = Modifier, clock: Clock, onBlade: (Int) -> Unit = {}, onHole: () -> Unit = {}, inside: @Composable BoxScopeLike.() -> Unit = {}) {
+@Composable fun Iris(blades: List<Blade>, open: Float, m: Modifier = Modifier, clock: Clock, onBlade: (Int) -> Unit = {}, onHole: () -> Unit = {}) {
     val still = LocalStill.current; val o by animateFloatAsState(open, if (still) snap() else spring(.62f, 42f), label = "iris"); var hit by remember { mutableIntStateOf(-1) }; val up by animateFloatAsState(if (hit >= 0) 1f else 0f, tween(160), label = "lift")
     androidx.compose.foundation.layout.Box(m.pointerInput(blades.size) { detectTapGestures(onPress = { hit = blade(it, Offset(size.width / 2f, size.height / 2f), minOf(size.width, size.height) / 2f, o, turnOf(clock.t)); tryAwaitRelease(); hit = -1 }) { val b = blade(it, Offset(size.width / 2f, size.height / 2f), minOf(size.width, size.height) / 2f, o, turnOf(clock.t)); if (b >= 0) onBlade(b) else if (b == -2) onHole() } }, Alignment.Center) {
         Canvas(Modifier.matchParentSize()) { val lit = blades.sumOf { it.how.toDouble() }.toFloat() / 10
-            drawCircle(Brush.radialGradient(listOf(house.high.copy(alpha = .10f + .5f * lit), Color.Transparent), center, size.minDimension * .72f), size.minDimension * .72f); iris(blades, o, turnOf(clock.t)) { if (it == hit) up else 0f } }
-        BoxScopeLike.inside() } }
-object BoxScopeLike
+            drawCircle(Brush.radialGradient(listOf(house.high.copy(alpha = .10f + .5f * lit), Color.Transparent), center, size.minDimension * .72f), size.minDimension * .72f); iris(blades, o, turnOf(clock.t)) { if (it == hit) up else 0f } } } }
 private fun turnOf(t: Float) = -1.3f + .05f * sin(t * .35f)

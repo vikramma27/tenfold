@@ -13,10 +13,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
 import kotlin.math.*
 
+/** False for a page that lies under another one: it rests. */ val LocalFront = staticCompositionLocalOf { true }
 /** Seconds that run while there is something to see. After [calm] seconds without a touch the scene comes to rest and costs nothing. */
 @Stable class Clock { var t by mutableFloatStateOf(0f); internal var wakes by mutableIntStateOf(0); fun wake() { wakes++ }; internal var from = 0f; /** Seconds since the last [again]. */ val since get() = t - from; fun again() { from = t; wakes++ } }
-@Composable fun rememberClock(key: Any? = Unit, calm: Float = 16f, active: Boolean = true): Clock { val c = remember(key) { Clock() }; val still = LocalStill.current; val life by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-    LaunchedEffect(c, c.wakes, still, active, life.isAtLeast(Lifecycle.State.RESUMED)) { if (!active || !life.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect; if (still) { c.t = c.from + 60f; return@LaunchedEffect }
+@Composable fun rememberClock(key: Any? = Unit, calm: Float = 16f, active: Boolean = true): Clock { val c = remember(key) { Clock() }; val still = LocalStill.current; val front = LocalFront.current; val life by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    LaunchedEffect(c, c.wakes, still, active, front, life.isAtLeast(Lifecycle.State.RESUMED)) { if (!active || !front || !life.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect; if (still) { c.t = c.from + 60f; return@LaunchedEffect }
         var last = withFrameNanos { it }; var spent = 0f
         while (spent < calm) { val now = withFrameNanos { it }; val d = ((now - last) / 1e9f).coerceAtMost(.05f); last = now; spent += d; c.t += d * (if (spent > calm - 3) ((calm - spent) / 3).coerceIn(0f, 1f) else 1f) } }
     return c }
