@@ -67,7 +67,7 @@ def fresh_look():
     f = f'/data/data/{PKG}/shared_prefs/updates.xml'; sh(f'am force-stop {PKG}'); cmd = '''sed -i 's/name="looked" value="[0-9]*"/name="looked" value="1000"/' ''' + f; sh(cmd); assert 'name="looked" value="1000"' in sh(f'cat {f}'), (cmd, sh(f'cat {f}')); start(); wait('Today', s=60)
 mode.update(offer='alien', how='good'); fresh_look(); until('the app looked by itself', lambda: asked[-1][0].endswith('update.json')); time.sleep(3); page(); load(); wait('does not come from the makers', part=True, s=120); shot('alien'); assert version() == '9.0.0'
 # The line breaks off in the middle: it goes on from there.
-mode.update(offer='b', how='cut'); fresh_look(); time.sleep(4); wait('Version 9.1.0 is here', scroll=True); shot('card'); touch('See it'); wait('Update now', scroll=True); asked.clear(); load()
+mode.update(offer='b', how='cut'); fresh_look(); time.sleep(4); wait('Tenfold 9.1.0 is here', scroll=True); shot('card'); touch('See it'); wait('Update now', scroll=True); asked.clear(); load()
 wait("Open Android's settings", s=180, scroll=True); shot('one-step-left'); l = [x for x in asked if x[0].endswith('.apk')]; assert len(l) == 2 and l[0][1] is None and l[1][1], l; assert all(x[2] == 'Tenfold' for x in asked), asked
 touch("Open Android's settings"); n = next(x for x in (wait('Allow from this source', s=30),)); shot('settings'); tap(n); time.sleep(2); back()
 becomes('9.1.0'); print('replaced itself', flush=True)
