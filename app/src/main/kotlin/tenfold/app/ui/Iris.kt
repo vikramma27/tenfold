@@ -23,7 +23,7 @@ fun DrawScope.iris(blades: List<Blade>, open: Float, turn: Float, center: Offset
         // A blade: its edge at the opening, and two straight cuts out to the ring.
         val p1 = out(b, d1); val p0 = out(a, d0); val a0 = atan2(p0.y - center.y, p0.x - center.x); val a1 = atan2(p1.y - center.y, p1.x - center.x); var sweep = a0 - a1; while (sweep > PI) sweep -= (2 * PI).toFloat(); while (sweep < -PI) sweep += (2 * PI).toFloat()
         val p = Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(p1.x, p1.y); arcTo(Rect(center, radius), Math.toDegrees(a1.toDouble()).toFloat(), Math.toDegrees(sweep.toDouble()).toFloat(), false); close() }
-        val s = blades.getOrNull(i) ?: Blade(0f, house); val mid = (a0 + a1) / 2; val up = lift(i); val far = Offset(center.x + radius * cos(mid), center.y + radius * sin(mid))
+        val s = blades.getOrNull(i) ?: Blade(0f, house); val mid = a1 + sweep / 2; val up = lift(i); val far = Offset(center.x + radius * cos(mid), center.y + radius * sin(mid))
         val low = lerp(house.deep, s.grade.body, .18f + .82f * s.how); val high = lerp(lerp(house.deep, s.grade.body, .5f), s.grade.high, (s.how - .35f).coerceIn(0f, 1f) * 1.3f + up * .3f)
         drawPath(p, Brush.linearGradient(listOf(high, low), far, a)); drawPath(p, Color.Black.copy(alpha = .34f), style = Stroke(radius * .012f)); drawLine(s.grade.high.copy(alpha = .25f + .6f * s.how), a, p0, radius * .012f, StrokeCap.Round) }
     drawCircle(house.ink.copy(alpha = .22f), radius, center, style = Stroke(radius * .012f))

@@ -73,7 +73,7 @@ private val pill = RoundedCornerShape(50)
 @Composable fun Chip(text: String, on: Boolean, m: Modifier = Modifier, tap: () -> Unit) = Box(m.heightIn(min = 44.dp).tap(role = Role.Tab, shape = pill, on = tap).background(if (on) ink.ink else ink.ink.copy(alpha = .1f)).semantics { selected = on }.padding(horizontal = 16.dp, vertical = 9.dp), Alignment.Center) { Say(text, size = 15.sp, color = if (on) ink.deep else ink.ink, weight = 550) }
 
 /** The signs of the app, drawn with one pen. */
-enum class Sign { PLAY, SPEAKER, EAR, MIC, BACK, CLOSE, SEARCH, IRIS, BOOK, BARS, GEAR, PLUS, CHECK, PEN, ARROW, STOP, SHARE, LEAF, DOWN }
+enum class Sign { PLAY, SPEAKER, EAR, MIC, BACK, CLOSE, SEARCH, IRIS, BOOK, BARS, GEAR, PLUS, MINUS, CHECK, PEN, ARROW, STOP, SHARE, LEAF, DOWN }
 @Composable fun Mark(s: Sign, c: Color, size: Dp = 24.dp, m: Modifier = Modifier) = Canvas(m.size(size)) { sign(s, c) }
 fun DrawScope.sign(s: Sign, c: Color) { val u = size.minDimension / 24; val pen = Stroke(2.1f * u, cap = StrokeCap.Round, join = StrokeJoin.Round); fun l(vararg p: Float, close: Boolean = false, fill: Boolean = false) { val q = Path(); for (i in p.indices step 2) if (i == 0) q.moveTo(p[0] * u, p[1] * u) else q.lineTo(p[i] * u, p[i + 1] * u); if (close) q.close(); if (fill) drawPath(q, c); drawPath(q, c, style = pen) }
     fun arc(x: Float, y: Float, r: Float, a: Float, b: Float) = drawArc(c, a, b, false, Offset((x - r) * u, (y - r) * u), Size(2 * r * u, 2 * r * u), style = pen)
@@ -82,7 +82,7 @@ fun DrawScope.sign(s: Sign, c: Color) { val u = size.minDimension / 24; val pen 
         Sign.SPEAKER -> { l(4f, 9.5f, 7.5f, 9.5f, 12f, 5.5f, 12f, 18.5f, 7.5f, 14.5f, 4f, 14.5f, close = true, fill = true); arc(12f, 12f, 4f, -50f, 100f); arc(12f, 12f, 8f, -50f, 100f) }
         Sign.EAR -> { arc(12f, 9.5f, 5.5f, 180f, 200f); l(17f, 12f, 14.5f, 15f, 13.5f, 18.5f, 10.5f, 20f, 8.5f, 18.5f); arc(12f, 10f, 2.2f, 180f, 220f) }
         Sign.MIC -> { drawRoundRect(c, Offset(9f * u, 3f * u), Size(6f * u, 11f * u), CornerRadius(3f * u), style = pen); arc(12f, 11f, 6.5f, 0f, 180f); l(12f, 17.5f, 12f, 21f) }
-        Sign.BACK -> l(14.5f, 5f, 7.5f, 12f, 14.5f, 19f); Sign.CLOSE -> { l(6f, 6f, 18f, 18f); l(18f, 6f, 6f, 18f) }; Sign.PLUS -> { l(12f, 5f, 12f, 19f); l(5f, 12f, 19f, 12f) }; Sign.CHECK -> l(5f, 12.5f, 10f, 17.5f, 19f, 7f)
+        Sign.BACK -> l(14.5f, 5f, 7.5f, 12f, 14.5f, 19f); Sign.CLOSE -> { l(6f, 6f, 18f, 18f); l(18f, 6f, 6f, 18f) }; Sign.PLUS -> { l(12f, 5f, 12f, 19f); l(5f, 12f, 19f, 12f) }; Sign.MINUS -> l(5f, 12f, 19f, 12f); Sign.CHECK -> l(5f, 12.5f, 10f, 17.5f, 19f, 7f)
         Sign.SEARCH -> { drawCircle(c, 6f * u, Offset(10.5f * u, 10.5f * u), style = pen); l(15f, 15f, 20f, 20f) }; Sign.ARROW -> { l(4f, 12f, 20f, 12f); l(13.5f, 5.5f, 20f, 12f, 13.5f, 18.5f) }; Sign.DOWN -> { l(12f, 4f, 12f, 17f); l(6.5f, 11.5f, 12f, 17f, 17.5f, 11.5f); l(5f, 21f, 19f, 21f) }
         Sign.IRIS -> { drawCircle(c, 9f * u, Offset(12f * u, 12f * u), style = pen); for (k in 0 until 5) rotate(k * 72f, Offset(12f * u, 12f * u)) { drawLine(c, Offset(12f * u, 8f * u), Offset(18.5f * u, 6f * u), 2f * u, StrokeCap.Round) } }
         Sign.BOOK -> { l(12f, 6.5f, 9f, 4.8f, 4f, 4.8f, 4f, 18f, 9f, 18f, 12f, 19.8f, 15f, 18f, 20f, 18f, 20f, 4.8f, 15f, 4.8f, 12f, 6.5f); l(12f, 6.5f, 12f, 19.5f) }

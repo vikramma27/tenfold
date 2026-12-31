@@ -51,7 +51,8 @@ CREATE TABLE info(k TEXT PRIMARY KEY, v TEXT);''')
 stat = collections.Counter(); ids = {}; urls = {}
 from acts import ACTS
 have = {x['w'] for x in words}; print('by hand but not among the sources:', set(hand) - have)
-words.sort(key=lambda x: x['w'])
+# Words that only Wiktionary has and that are hardly words: a-double-s, a-machine.
+words = [x for x in words if '-' not in x['w'] or x['s'][0]['src'] == 'w']; words.sort(key=lambda x: x['w'])
 for i, x in enumerate(words, 1):
     w = x['w']; ids[w] = i; h = hand.get(w); t, how = word_ta(x); stat[f'word tamil {how}'] += 1; core = x.get('core') or bool(h)
     act = h[1] if h else x.get('act', ''); assert not act or act in ACTS, act

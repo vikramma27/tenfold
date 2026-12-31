@@ -25,6 +25,6 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom)); androidTestImplementation(libs.compose.ui.test); androidTestImplementation(libs.test.runner); androidTestImplementation(libs.test.ext); androidTestImplementation(libs.test.core); androidTestImplementation(libs.uiautomator); debugImplementation(libs.compose.ui.test.manifest)
 }
 // The licence page in the app is the same text as NOTICES.md.
-val notices = tasks.register<Copy>("notices") { into(layout.buildDirectory.dir("notices")); from(rootProject.file("NOTICES.md")) { into("papers"); rename { "licences.md" } } }
+val notices = tasks.register<Copy>("notices") { into(layout.buildDirectory.dir("notices")); from(rootProject.file("NOTICES.md")) { into("papers"); rename { "licences.md" } }; from(rootProject.file("licences")) { into("papers") } }
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("notices").get().asFile)
 tasks.configureEach { if (name.startsWith("merge") && name.endsWith("Assets") || name.startsWith("lint") || name.startsWith("generate") && name.contains("Lint")) dependsOn(notices) }

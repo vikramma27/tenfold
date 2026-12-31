@@ -13,6 +13,7 @@ import java.util.regex.Pattern
 /** Finger and eye of the tests. */
 object Hand {
     val i = InstrumentationRegistry.getInstrumentation(); val d: UiDevice = UiDevice.getInstance(i); val app get() = i.targetContext.applicationContext as App; private val dir by lazy { File(i.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() } }
+    init { Configurator.getInstance().run { waitForIdleTimeout = 0; waitForSelectorTimeout = 0; actionAcknowledgmentTimeout = 200 } }
     fun say(s: String) { Log.e("Journey", s) }
     fun shot(n: String) { runCatching { val b = i.uiAutomation.takeScreenshot(); File(dir, "$n.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 88, it) } }.onFailure { say("no picture $n: $it") } }
     fun by(w: String): BySelector = By.text(w); private fun find(w: String) = d.findObject(By.text(w)) ?: d.findObject(By.desc(w))
