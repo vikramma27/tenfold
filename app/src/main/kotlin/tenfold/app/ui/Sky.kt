@@ -9,6 +9,8 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.unit.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
 import kotlin.math.*
@@ -54,8 +56,12 @@ half4 main(float2 xy) {
 /** The moving air behind a scene. */
 @Composable fun Modifier.sky(act: String, g: Grade, clock: Clock, lift: Float = 1f): Modifier { val a = airs[act] ?: airs.getValue("")
     if (Build.VERSION.SDK_INT >= 33) { val lens = remember { runCatching { Lens() }.getOrNull() }
-        if (lens != null) return drawBehind { val s = lens.s; s.setFloatUniform("r", size.width, size.height); s.setFloatUniform("t", clock.t); s.setFloatUniform("a", a.vx, a.vy, a.sx, a.sy); s.setFloatUniform("b", a.warp, a.sharp, a.spark, a.rays); s.setFloatUniform("lift", lift)
-            s.setColorUniform("c0", g.deep.toArgb()); s.setColorUniform("c1", g.body.toArgb()); s.setColorUniform("c2", g.high.toArgb()); drawRect(lens.brush) } }
+        // Air is soft: half the size and thirty pictures a second look the same and cost an eighth.
+        val layer = rememberGraphicsLayer(); val seen = remember { arrayOfNulls<Any>(1) }
+        if (lens != null) return drawBehind { val w = (size.width / 2).toInt().coerceAtLeast(1); val h = (size.height / 2).toInt().coerceAtLeast(1); val key = listOf((clock.t * 30).toInt(), w, h, act, g, lift)
+            if (seen[0] != key || layer.size.width != w) { seen[0] = key; val s = lens.s; s.setFloatUniform("r", w.toFloat(), h.toFloat()); s.setFloatUniform("t", clock.t); s.setFloatUniform("a", a.vx, a.vy, a.sx, a.sy); s.setFloatUniform("b", a.warp, a.sharp, a.spark, a.rays); s.setFloatUniform("lift", lift)
+                s.setColorUniform("c0", g.deep.toArgb()); s.setColorUniform("c1", g.body.toArgb()); s.setColorUniform("c2", g.high.toArgb()); layer.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen; layer.pivotOffset = Offset.Zero; layer.scaleX = size.width / w; layer.scaleY = size.height / h; layer.record(IntSize(w, h)) { drawRect(lens.brush) } }
+            drawLayer(layer) } }
     // Before Android 13: three slow lamps.
     return drawBehind { drawRect(g.deep); val t = clock.t; val w = size.width; val h = size.height
         fun lamp(c: Color, x: Float, y: Float, r: Float, al: Float) = drawRect(Brush.radialGradient(listOf(c.copy(alpha = al), c.copy(alpha = 0f)), Offset(x * w, y * h), r * w))
