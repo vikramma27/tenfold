@@ -1,0 +1,28 @@
+package tenfold.app
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import java.io.File
+import java.util.regex.Pattern
+
+/** Finger and eye of the tests. */
+object Hand {
+    val i = InstrumentationRegistry.getInstrumentation(); val d: UiDevice = UiDevice.getInstance(i); val app get() = i.targetContext.applicationContext as App; private val dir by lazy { File(i.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() } }
+    fun say(s: String) { Log.e("Journey", s) }
+    fun shot(n: String) { runCatching { val b = i.uiAutomation.takeScreenshot(); File(dir, "$n.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 88, it) } }.onFailure { say("no picture $n: $it") } }
+    fun by(w: String): BySelector = By.text(w); private fun find(w: String) = d.findObject(By.text(w)) ?: d.findObject(By.desc(w))
+    fun on(w: String) = find(w) != null; fun has(w: String) = d.hasObject(By.textContains(w)) || d.hasObject(By.descContains(w))
+    fun see(w: String, s: Int = 20) { val end = System.currentTimeMillis() + s * 1000; while (System.currentTimeMillis() < end) { if (has(w)) return; Thread.sleep(200) }; shot("missing"); fail("never saw “$w”. On screen: ${all()}") }
+    fun all() = d.findObjects(By.pkg(Pattern.compile(".*tenfold.*"))).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.distinct().joinToString(" | ").take(1500)
+    fun touch(w: String, s: Int = 20, scroll: Boolean = false) { val end = System.currentTimeMillis() + s * 1000; var n = 0; while (System.currentTimeMillis() < end) { try { find(w)?.let { it.click(); say("touched $w"); Thread.sleep(700); return } } catch (_: StaleObjectException) {}; if (scroll) { val up = n++ < 14; d.swipe(d.displayWidth / 2, d.displayHeight * (if (up) 7 else 4) / 10, d.displayWidth / 2, d.displayHeight * (if (up) 4 else 7) / 10, 18) }; Thread.sleep(250) }; shot("missing"); fail("nothing to touch: “$w”. On screen: ${all()}") }
+    fun down(n: Int = 1) = repeat(n) { d.swipe(d.displayWidth / 2, d.displayHeight * 75 / 100, d.displayWidth / 2, d.displayHeight * 28 / 100, 25); Thread.sleep(500) }
+    fun open(f: Intent.() -> Unit = {}) { i.targetContext.startActivity(Intent(i.targetContext, Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(f)); Thread.sleep(1500) }
+    fun ready() = runBlocking { assertTrue("the dictionary does not open: ${app.trouble.value}", app.ready()) }
+    fun known() { ready(); app.diary.taste { it.copy(ready = true, level = 3.6) }; app.packs.look() }
+    fun word(w: String) = open { putExtra("word", w); action = "t$w${System.nanoTime()}" }
+}
