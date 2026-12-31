@@ -24,7 +24,7 @@ fun DrawScope.iris(blades: List<Blade>, open: Float, turn: Float, center: Offset
         val p1 = out(b, d1); val p0 = out(a, d0); val a0 = atan2(p0.y - center.y, p0.x - center.x); val a1 = atan2(p1.y - center.y, p1.x - center.x); var sweep = a0 - a1; while (sweep > PI) sweep -= (2 * PI).toFloat(); while (sweep < -PI) sweep += (2 * PI).toFloat()
         val p = Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(p1.x, p1.y); arcTo(Rect(center, radius), Math.toDegrees(a1.toDouble()).toFloat(), Math.toDegrees(sweep.toDouble()).toFloat(), false); close() }
         val s = blades.getOrNull(i) ?: Blade(0f, house); val mid = a1 + sweep / 2; val up = lift(i); val far = Offset(center.x + radius * cos(mid), center.y + radius * sin(mid))
-        val low = lerp(house.deep, s.grade.body, .18f + .82f * s.how); val high = lerp(lerp(house.deep, s.grade.body, .5f), s.grade.high, (s.how - .35f).coerceIn(0f, 1f) * 1.3f + up * .3f)
+        val low = lerp(house.deep, s.grade.body, .40f + .60f * s.how); val high = lerp(lerp(house.deep, s.grade.body, .8f), s.grade.high, (s.how - .35f).coerceIn(0f, 1f) * 1.3f + up * .34f)
         drawPath(p, Brush.linearGradient(listOf(high, low), far, a)); drawPath(p, Color.Black.copy(alpha = .34f), style = Stroke(radius * .012f)); drawLine(s.grade.high.copy(alpha = .25f + .6f * s.how), a, p0, radius * .012f, StrokeCap.Round) }
     drawCircle(house.ink.copy(alpha = .22f), radius, center, style = Stroke(radius * .012f))
 }
@@ -36,5 +36,5 @@ private fun blade(p: Offset, c: Offset, radius: Float, open: Float, turn: Float)
     val still = LocalStill.current; val o by animateFloatAsState(open, if (still) snap() else spring(.62f, 42f), label = "iris"); var hit by remember { mutableIntStateOf(-1) }; val up by animateFloatAsState(if (hit >= 0) 1f else 0f, tween(160), label = "lift")
     androidx.compose.foundation.layout.Box(m.pointerInput(blades.size) { detectTapGestures(onPress = { hit = blade(it, Offset(size.width / 2f, size.height / 2f), minOf(size.width, size.height) / 2f, o, turnOf(clock.t)); tryAwaitRelease(); hit = -1 }) { val b = blade(it, Offset(size.width / 2f, size.height / 2f), minOf(size.width, size.height) / 2f, o, turnOf(clock.t)); if (b >= 0) onBlade(b) else if (b == -2) onHole() } }, Alignment.Center) {
         Canvas(Modifier.matchParentSize()) { val lit = blades.sumOf { it.how.toDouble() }.toFloat() / 10
-            drawCircle(Brush.radialGradient(listOf(house.high.copy(alpha = .10f + .5f * lit), Color.Transparent), center, size.minDimension * .72f), size.minDimension * .72f); iris(blades, o, turnOf(clock.t)) { if (it == hit) up else 0f } } } }
+            drawCircle(Brush.radialGradient(listOf(house.high.copy(alpha = .10f + .5f * lit), Color.Transparent), center, size.minDimension * .72f), size.minDimension * .72f); iris(blades, o, turnOf(clock.t)) { if (it == hit) up * 1.6f else if (still) 0f else .75f * ((1 + cos((it / 10f - clock.t * .07f) * 2 * PI.toFloat())) / 2).pow(5) } } } }
 private fun turnOf(t: Float) = -1.3f + .05f * sin(t * .35f)

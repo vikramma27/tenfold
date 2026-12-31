@@ -48,6 +48,7 @@ half4 main(float2 xy) {
   if (b.w > 0.) { float2 s = u - float2(0, -r.y / r.x * .62); float g = atan(s.x, s.y); float ray = noise(float2(g * 9. + t * .05, t * .12)) * noise(float2(g * 23. - t * .08, 3.)); c += float3(c2.rgb) * ray * b.w * smoothstep(1.7, .1, length(s)) * .55; }
   if (b.z > 0.) { for (int k = 0; k < 2; k++) { float f = float(k); float2 g = u * (9. + 7. * f) + a.xy * t * (3. + 2. * f) + f * 9.; float2 i = floor(g); float2 o = float2(hash(i), hash(i + 7.3)) * .7 + .15; float s = hash(i + 3.1); float l = length(fract(g) - o); c += float3(c2.rgb) * smoothstep(.09, .0, l) * step(.72, s) * (.5 + .5 * sin(t * 3. * s + s * 40.)) * b.z; } }
   c *= 1. - .5 * smoothstep(.45, 1.35, length(u * float2(1., r.x / r.y * 1.5)) * 1.25);
+  c *= 1. - .22 * smoothstep(.28, .55, xy.y / r.y);
   c += (hash(xy + fract(t) * 61.) - .5) * .035;
   return half4(half3(clamp(c, 0., 1.)), 1.);
 }"""

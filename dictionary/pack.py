@@ -62,7 +62,9 @@ for i, x in enumerate(words, 1):
     s = x['s']
     if h:
         # The hand-written meaning leads; the sources' meanings follow, without the one it replaces.
-        s = [dict(s[0], d=h[2], t=h[4], how=3)] + s[1:]
+        # It replaces the first meaning of its own kind: what begins with "to" is a verb.
+        verb = h[2].startswith('to '); k = next((k for k, q in enumerate(s) if (q['p'] == 'verb') == verb), None)
+        s = [dict(s[k], d=h[2], t=h[4], how=3)] + s[:k] + s[k + 1:] if k is not None else [dict(s[0], p='verb' if verb else 'adjective', d=h[2], t=h[4], how=3)] + s
     db.execute('INSERT INTO word VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?)', (i, w, x['z'], s[0]['p'], x['ipa'], x['say'], x['syl'], x['orig'], 1 if h else 2 if core else 0, act, t, how, '|'.join(x.get('mix', [])), ''))
     for n, q in enumerate(s):
         m = q.get('t') or full(ta.get(q['d'][0].upper() + q['d'][1:] + '.', '')).rstrip('.'); stat['sense'] += 1; stat['sense with tamil'] += bool(m)

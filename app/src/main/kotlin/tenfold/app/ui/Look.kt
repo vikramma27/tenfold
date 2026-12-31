@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.*
 import tenfold.app.R
 
 /** The light of one scene, as a film is graded: the dark, the body of colour, the highlight, and the letters. */
-@Immutable class Grade(val deep: Color, val body: Color, val high: Color, val ink: Color) { val soft = ink.copy(alpha = .74f); val line = ink.copy(alpha = .16f) }
+@Immutable class Grade(val deep: Color, val body: Color, val high: Color, val ink: Color) { val soft = ink.copy(alpha = .86f); /** The highlight as small letters: lighter, so that it reads on every part of the scene. */ val label = lerp(high, ink, .42f); val line = ink.copy(alpha = .16f) }
 private fun g(a: Long, b: Long, c: Long, d: Long) = Grade(Color(a or 0xFF000000), Color(b or 0xFF000000), Color(c or 0xFF000000), Color(d or 0xFF000000))
 val grades: Map<String, Grade> = mapOf(
     "fall" to g(0x0A1330, 0x23468F, 0xFF6A3D, 0xFFF1E4), "rise" to g(0x07253F, 0x2A7FB0, 0xFFD25E, 0xFFF9EA), "burn" to g(0x2A0604, 0xA6240E, 0xFF9A2E, 0xFFEBD5), "freeze" to g(0x05202B, 0x2A7086, 0xB9F1FF, 0xF1FCFF),
@@ -55,7 +55,7 @@ private fun tamil(s: String) = s.any { it in '\u0B80'..'\u0BFF' }
 @Composable fun Quiet(text: String, m: Modifier = Modifier, size: TextUnit = 14.sp, align: TextAlign = TextAlign.Start) = Say(text, m, size, ink.soft, align = align)
 @Composable fun Title(text: String, m: Modifier = Modifier, size: TextUnit = 30.sp) = Say(text, m.semantics { heading() }, size, font = Loud, tight = true)
 /** The small line that names a part of a page. */
-@Composable fun Part(text: String, m: Modifier = Modifier) = Say(text, m.padding(bottom = 6.dp).semantics { heading() }, 15.sp, ink.high, 700)
+@Composable fun Part(text: String, m: Modifier = Modifier) = Say(text, m.padding(bottom = 6.dp).semantics { heading() }, 15.sp, ink.label, 700)
 
 /** Gives way under the finger, and springs back. */
 @Composable fun Modifier.tap(label: String? = null, role: Role = Role.Button, enabled: Boolean = true, shape: Shape = RectangleShape, on: () -> Unit): Modifier {

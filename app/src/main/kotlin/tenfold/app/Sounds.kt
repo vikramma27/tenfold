@@ -18,7 +18,7 @@ import java.util.zip.GZIPInputStream
 
 /** A part that is downloaded only when somebody wants it. */
 enum class Pack(val folder: String, val title: String, val what: String, val bytes: Long) {
-    ENGLISH("in", "Indian English voice", "Reads meanings and sentences aloud, with a natural voice", 91_015_147), TAMIL("ta", "Tamil voice", "Reads the Tamil meanings aloud", 91_113_601), EAR("ear", "The ear", "Listens when you say a word, and shows which part was clear", 34_138_702)
+    ENGLISH("in", "Indian English voice", "Reads meanings and sentences aloud, with a natural voice", 91_015_147), TAMIL("ta", "Tamil voice", "Reads the Tamil meanings aloud", 91_113_601), EAR("ear", "Check my speaking", "Listens when you say a word, and shows which part was clear", 34_138_702)
 }
 @Serializable class PackFile(val path: String, val url: String, val bytes: Long, val sha256: String)
 @Serializable class PackList(val folder: String, val bytes: Long, val files: List<PackFile>)
