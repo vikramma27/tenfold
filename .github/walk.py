@@ -44,8 +44,8 @@ def back(): sh('input keyevent 4'); time.sleep(1)
 def greet():
     """The first minutes: the opening, the test, the rhythm, the voices."""
     touch('Begin', s=120)
-    for n in range(1, 19): wait(f'{n} of 18'); touch('Half' if n % 3 else 'Never met it', scroll=True)
-    wait('You know about', part=True, s=40); time.sleep(2); touch('Good', scroll=True); touch("I'll come by myself", scroll=True); touch('Show me my ten', scroll=True); wait('Raise the curtain', scroll=True, s=60)
+    for n in range(1, 19): wait(f'{n} of 18'); touch('Half' if n % 3 else 'New to me', scroll=True)
+    wait('You know about', part=True, s=40); time.sleep(2); touch('Good', scroll=True); touch("I'll come by myself", scroll=True); touch('Show me my ten', scroll=True); wait('Start today's words', scroll=True, s=60)
 def sit(n):
     """Meets n words and answers what is asked in between."""
     k = 0
@@ -57,10 +57,10 @@ def sit(n):
         else: time.sleep(.5)
 
 sh(f'am start -W -n {PKG}/tenfold.app.Main'); wait('Begin', s=120); time.sleep(2); shot('opening'); greet(); shot('today')
-touch('Raise the curtain', scroll=True); time.sleep(2); shot('word'); sit(4); shot('sitting'); touch('Back' if find('Back') is not None else 'Close'); time.sleep(1.5)
+touch('Start today's words', scroll=True); time.sleep(2); shot('word'); sit(4); shot('sitting'); touch('Back' if find('Back') is not None else 'Close'); time.sleep(1.5)
 sh(f'am force-stop {PKG}'); t = time.time(); sh(f'am start -W -n {PKG}/tenfold.app.Main'); wait('Carry on', scroll=True, s=40); print('open again after', round(time.time() - t, 1), 's', flush=True); shot('after-a-restart')
 touch('Words'); time.sleep(3); shot('words'); write('candid'); wait('candid'); time.sleep(1); shot('search'); back(); n = [m for m in tree() if 'candid' in words(m) and not m.get('class', '').endswith('EditText')]; tap(n[0]); wait('Hear candid'); time.sleep(2); shot('candid'); back(); touch('Clear')
-touch('Settings'); touch('Voices and the ear', scroll=True); wait('Indian English voice'); time.sleep(1); shot('voices')
+touch('Settings'); touch('Voices and speaking', scroll=True); wait('Indian English voice'); time.sleep(1); shot('voices')
 # The ear and a voice as people load them; the shrunken app must still be able to run both.
 for name in ('Indian English voice', 'The ear'):
     y = box(wait(name, scroll=True))[1]; b = [m for m in tree() if any(w.startswith('Download') for w in words(m)) and box(m)[1] > y]

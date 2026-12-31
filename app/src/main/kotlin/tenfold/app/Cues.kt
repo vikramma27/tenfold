@@ -11,16 +11,19 @@ class Cues(private val a: App) {
     private val nm get() = a.getSystemService(NotificationManager::class.java); private val am get() = a.getSystemService(AlarmManager::class.java); private val sp = a.getSharedPreferences("cues", 0); private var leftAt = 0L
     enum class What { WORD, QUIZ, EVENING }
     fun allowed() = nm.areNotificationsEnabled()
+    /** Asked whether messages may come, and answered with not now: a few days of peace. */
+    fun asks() = !allowed() && System.currentTimeMillis() > sp.getLong("later", 0); fun later() = sp.edit().putLong("later", System.currentTimeMillis() + 5 * 86_400_000L).apply()
     private fun channel() = nm.createNotificationChannel(NotificationChannel("cues", "Words through the day", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "A new word, a word that is fading, and the look back in the evening" })
     /** Sets the alarm for the next moment. */
-    fun plan() { val t = a.diary.taste.value; val pi = PendingIntent.getBroadcast(a, 1, Intent(a, Alarm::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT); if (!t.ready || !t.rhythm.on) { am.cancel(pi); return }; channel()
+    fun plan() { val t = a.diary.taste.value; fun pi(evening: Boolean) = PendingIntent.getBroadcast(a, 1, Intent(a, Alarm::class.java).putExtra("evening", evening), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (!t.ready || !t.rhythm.on) { am.cancel(pi(false)); return }; channel()
         val m = Moments.plan(t.rhythm, t.hours, t.ignored); if (m.isEmpty()) return; val now = ZonedDateTime.now(); var best: ZonedDateTime? = null
         for (d in 0L..1L) for (x in m) { val z = now.toLocalDate().plusDays(d).atTime(x / 60, x % 60).atZone(now.zone); if (z > now.plusMinutes(1) && (best == null || z < best)) best = z }
-        best?.let { sp.edit().putBoolean("last", it.hour * 60 + it.minute == m.last()).apply(); am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, it.toInstant().toEpochMilli(), pi) } }
+        best?.let { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, it.toInstant().toEpochMilli(), pi(it.hour * 60 + it.minute == m.last())) } }
     /** The person opened the app: this is an hour that suits. */
     fun came() { a.diary.taste { t -> val h = LocalTime.now().hour; t.copy(ignored = 0, hours = t.hours.mapIndexed { i, n -> if (i == h) n + 1 else n }.let { l -> if (l.max() > 40) l.map { it / 2 } else l }) }; nm.cancel(CUE) }
     fun left() { leftAt = System.currentTimeMillis(); plan() }
-    suspend fun rang() { val evening = sp.getBoolean("last", false); try { if (nm.activeNotifications.any { it.id == CUE }) a.diary.taste { it.copy(ignored = it.ignored + 1) }; if (!a.visible && System.currentTimeMillis() - leftAt > 30 * 60_000L && allowed()) withContext(Dispatchers.Default) { fire(if (evening) What.EVENING else null) }; Poster.widgets(a) } finally { plan() } }
+    suspend fun rang(evening: Boolean) { try { if (nm.activeNotifications.any { it.id == CUE }) a.diary.taste { it.copy(ignored = it.ignored + 1) }; if (!a.visible && System.currentTimeMillis() - leftAt > 30 * 60_000L && allowed()) withContext(Dispatchers.Default) { fire(if (evening) What.EVENING else null) }; Poster.widgets(a) } finally { plan() } }
     /** Decides what is worth saying now, and says it. */
     fun fire(what: What? = null) { channel(); val t = a.days.today(); val m = a.diary.marks.value; val n = sp.getInt("n", 0); sp.edit().putInt("n", n + 1).apply()
         val fresh = t.words.filter { (m[it]?.met ?: 0) == 0L }; val fading = t.words.filter { (m[it]?.met ?: 0) > 0 && it !in t.done } + a.diary.due().map { it.word }.filter { it !in t.words }
@@ -46,7 +49,7 @@ class Cues(private val a: App) {
     companion object { const val CUE = 3 }
 }
 private fun BroadcastReceiver.work(c: Context, f: suspend (App) -> Unit) { val r = goAsync(); val a = c.app; a.scope.launch { try { withTimeoutOrNull(9500) { if (a.ready()) f(a) } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.e("Tenfold", "cue", e) } finally { runCatching { r.finish() } } } }
-class Alarm : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = work(c) { it.cues.rang() } }
+class Alarm : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = { val evening = i.getBooleanExtra("evening", false); work(c) { it.cues.rang(evening) } } }
 class Touched : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val what = i.getStringExtra("what") ?: return; val w = i.getStringExtra("word") ?: return; work(c) { it.cues.touched(what, w, i.getStringExtra("extra").orEmpty()) } } }
 /** After a restart, a new version or another time zone the alarm has to be set again. */
 class Boot : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = work(c) { it.cues.plan() } }

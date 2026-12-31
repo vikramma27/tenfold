@@ -24,7 +24,10 @@ val LocalApp = staticCompositionLocalOf<App> { error("no app") }; val LocalNav =
 /** Where the person is. Pages open and close like the iris of a camera. */
 @Stable class Nav { class Leaf(val page: Page) { val open = Animatable(0f); var going by mutableStateOf(false) }
     val leaves = mutableStateListOf<Leaf>(); var tab by mutableStateOf(Tab.TODAY)
-    fun go(p: Page) { if (leaves.lastOrNull { !it.going }?.page == p) return; leaves += Leaf(p) }
+    fun go(p: Page) {
+        // One sitting at a time: a message leads back to the one that is open.
+        if (p is Page.Show) leaves.lastOrNull { !it.going && it.page is Page.Show }?.let { old -> if (p.only == null && (old.page as Page.Show).only == null) { leaves.drop(leaves.indexOf(old) + 1).forEach { it.going = true }; return } else old.going = true }
+        if (leaves.lastOrNull { !it.going }?.page == p) return; leaves += Leaf(p) }
     fun back() { leaves.lastOrNull { !it.going }?.going = true }
     fun home() { leaves.forEach { it.going = true }; tab = Tab.TODAY } }
 

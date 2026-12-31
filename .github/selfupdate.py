@@ -54,7 +54,7 @@ def kept():
 r = subprocess.run(['adb', 'install', 'apks/a.apk'], capture_output=True, text=True); print(r.stdout, r.stderr); assert version() == '9.0.0'
 if API >= 33: sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')   # without it Android shows no message, and the page alone says to open the app again
 start(); greet(); assert not on('Tenfold is now', True), 'news on a new phone'
-touch('Raise the curtain', scroll=True); sit(3); touch('Back' if on('Back') else 'Close'); time.sleep(2); wait('Carry on', scroll=True)
+touch('Start today's words', scroll=True); sit(3); touch('Back' if on('Back') else 'Close'); time.sleep(2); wait('Carry on', scroll=True)
 
 # Nothing there, then nothing new.
 page(); look(); wait('I could not look just now', part=True); shot('no-answer')
