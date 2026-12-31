@@ -13,7 +13,7 @@ os.makedirs(f'{OUT}/todo', exist_ok=True)
 POS = {'n': 'noun', 'v': 'verb', 'a': 'adjective', 's': 'adjective', 'r': 'adverb'}
 KPOS = {'noun': 'noun', 'verb': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'prep': 'preposition', 'conj': 'conjunction', 'pron': 'pronoun', 'det': 'determiner', 'intj': 'interjection', 'num': 'number'}
 BAD_TAGS = {'obsolete', 'archaic', 'vulgar', 'offensive', 'slur', 'derogatory', 'ethnic', 'nonstandard', 'misspelling', 'form-of', 'alt-of', 'abbreviation', 'initialism', 'dated', 'rare', 'dialectal', 'surname', 'given-name', 'Internet', 'pejorative'}
-UNFIT = re.compile(r'\b(sex\w*|genital\w*|penis|vagina\w*|breasts?|prostitut\w*|rap(e|ed|es|ist|ing)|suicid\w*|masturbat\w*|incest|erotic\w*|porn\w*|excrement|fa?eces|urinat\w*|semen|slur|nazi\w*|coitus|copulat\w*|orgasm\w*|anus|buttocks|whore|murder\w*|kill(s|ed|ing)?|negro|condom\w*|terroris\w*|intercourse|lewd|obscen\w*)\b', re.I)
+UNFIT = re.compile(r'\b(sex\w*|genital\w*|penis|vagina\w*|breasts?|prostitut\w*|rap(e|ed|es|ist|ing)|suicid\w*|masturbat\w*|incest|\w*erotic\w*|porn\w*|excrement|fa?eces|urinat\w*|semen|slur|nazi\w*|coitus|copulat\w*|orgasm\w*|anus|buttocks|whore|murder\w*|kill(s|ed|ing)?|negro|condom\w*|terroris\w*|intercourse|lewd|obscen\w*)\b', re.I)
 
 RUDE = set('shit fuck cunt cock prick pussy bitch bastard arse ass whore slut crap piss dick twat screw bonk shag hump fag faggot dyke nigger nigga spic kike retard wog coon chink paki'.split())
 def say(*a): print(*a, flush=True)
@@ -98,8 +98,9 @@ def origin(e):
         out = (out + ' ' + s).strip()
     return out if len(out) <= 320 else ''
 for w in sorted(heads | {w for w, x in wik.items() if x['gl'] and w not in entries}):
-    x = wik.get(w); s = []; seen = set()
-    for p, sid in entries.get(w, []):
+    x = wik.get(w); s = []; seen = set(); most = collections.Counter(p for p, _ in entries.get(w, []))
+    # The kind of word that has most meanings leads: "run" is a verb first.
+    for p, sid in sorted(entries.get(w, []), key=lambda q: -most[q[0]]):
         y = synsets[sid]; d = tidy(y['d'])
         if not d or d in seen: continue
         seen.add(d); ants = [senses[t][0] for t in rel.get((w, sid), []) if t in senses]

@@ -5,6 +5,7 @@ on:
     inputs:
       gathered: { description: "Take the gathered words of this earlier run", default: "" }
       translated: { description: "Take the translations of this earlier run; 'none' for a dictionary without them, to test with", default: "" }
+      known: { description: "Translate only what this earlier run did not", default: "" }
       recorded: { description: "Take the recordings of this earlier run", default: "" }
       stop: { description: "Stop after gathering", type: boolean, default: false }
 permissions: { contents: read, actions: read }
@@ -36,7 +37,7 @@ jobs:
     if: ${{ !cancelled() && !failure() && !inputs.stop && !inputs.translated }}
     runs-on: ubuntu-24.04
     outputs: { l: "${{ steps.l.outputs.l }}" }
-    steps: [ { id: l, run: 'echo "l=$(seq 0 $((SHARDS-1)) | jq -sc .)" >> "$GITHUB_OUTPUT"' } ]
+    steps: [ { id: l, run: 'echo "l=$(seq 0 $((${{ inputs.known && 2 || 16 }}-1)) | jq -sc .)" >> "$GITHUB_OUTPUT"' } ]
   translate:
     needs: shards
     if: ${{ !cancelled() && needs.shards.result == 'success' }}
@@ -50,6 +51,17 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: gathered, path: in, run-id: "${{ inputs.gathered || github.run_id }}", github-token: "${{ github.token }}" }
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" indictranstoolkit ctranslate2 sentencepiece "huggingface_hub"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.known != ''
+        with: { pattern: "tamil-*", path: known, run-id: "${{ inputs.known }}", github-token: "${{ github.token }}" }
+      - if: inputs.known != ''
+        run: |
+          python - <<'P'
+          import glob, json
+          k = {json.loads(l)[0] for f in glob.glob('known/**/ta-*.jsonl', recursive=True) for l in open(f, encoding='utf-8')}
+          t = [x for f in sorted(glob.glob('in/todo/*.jsonl')) for x in map(json.loads, open(f, encoding='utf-8')) if x not in k][${{ matrix.n }}::2]; print(len(k), 'known', len(t), 'to do')
+          open('in/todo/${{ matrix.n }}.jsonl', 'w', encoding='utf-8').writelines(json.dumps(x, ensure_ascii=False) + '\n' for x in t)
+          P
       - run: |
           python - <<'P'
           from huggingface_hub import snapshot_download as g; import time
@@ -86,10 +98,13 @@ jobs:
         if: inputs.translated != 'none'
         with: { pattern: "tamil-*", path: ta, run-id: "${{ inputs.translated || github.run_id }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.known != ''
+        with: { pattern: "tamil-*", path: ta/known, run-id: "${{ inputs.known }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.recorded != ''
         with: { name: recordings, path: rec, run-id: "${{ inputs.recorded }}", github-token: "${{ github.token }}" }
       - run: python3 dictionary/pack.py in ta out
-      - run: sudo apt-get install -y -q ffmpeg > /dev/null && python3 dictionary/record.py out && ls -l out
+      - run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ffmpeg > /dev/null && python3 dictionary/record.py out && ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: recordings, path: rec, retention-days: 90 }
       - name: Keep it where the app build finds it
