@@ -23,8 +23,11 @@ class Ear(private val a: App) {
                 if (n < 4800) floor = maxOf(.004f, minOf(floor, loud)); if (loud > maxOf(.014f, floor * 3)) { spoke++; quiet = 0 } else if (spoke > 2) { quiet++; if (quiet > 15) break } }
             if (spoke < 2) null else out.copyOf(n) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } finally { level.value = 0f; runCatching { r.stop() }; r.release() } }
     suspend fun understand(pcm: FloatArray): String = withContext(line) { if (!ready.value) return@withContext ""; if (model == 0L) { val d = a.packs.dir(Pack.EAR); model = open(File(d, "en.tzf").path, File(d, "vad.onnx").path, 2) }; if (model == 0L) return@withContext ""
-        // A little silence on both sides, or the first sound is lost.
-        val x = FloatArray(pcm.size + 16_000); pcm.copyInto(x, 8_000); hear(model, x).orEmpty().lineSequence().filter { it.startsWith("[") }.flatMap { l -> runCatching { json.parseToJsonElement(l).jsonArray.map { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() } }.getOrDefault(emptyList()) }.joinToString(" ").trim() }
+        // One short word is over before the listener has woken up. Then it gets the word again, three times in a row, and any of the three counts.
+        read(line(pcm, 1)).ifEmpty { read(line(pcm, 3)) } }
+    /** Evenly loud, with a little silence on both sides, or the first sound is lost. */
+    private fun line(pcm: FloatArray, times: Int): FloatArray { var top = .02f; for (v in pcm) top = maxOf(top, kotlin.math.abs(v)); val k = minOf(.7f / top, 12f); val gap = 3_200; val x = FloatArray(16_000 + (pcm.size + gap) * times); repeat(times) { t -> val at = 8_000 + t * (pcm.size + gap); for (i in pcm.indices) x[at + i] = pcm[i] * k }; return x }
+    private fun read(x: FloatArray): String = hear(model, x).orEmpty().lineSequence().filter { it.startsWith("[") }.flatMap { l -> runCatching { json.parseToJsonElement(l).jsonArray.map { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() } }.getOrDefault(emptyList()) }.joinToString(" ").trim()
     companion object { private val lib = runCatching { System.loadLibrary("ear") }.isSuccess
         @JvmStatic private external fun open(asr: String, vad: String, threads: Int): Long; @JvmStatic private external fun hear(model: Long, pcm: FloatArray): String?; @JvmStatic private external fun close(model: Long) }
 }

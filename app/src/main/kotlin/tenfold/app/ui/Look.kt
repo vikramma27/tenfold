@@ -53,7 +53,7 @@ private fun tamil(s: String) = s.any { it in '\u0B80'..'\u0BFF' }
 }
 @Composable fun Say(text: AnnotatedString, m: Modifier = Modifier, size: TextUnit = 17.sp, color: Color = ink.ink) = BasicText(text, m, TextStyle(color, size, fontFamily = Read, lineHeight = size * 1.42f))
 @Composable fun Quiet(text: String, m: Modifier = Modifier, size: TextUnit = 14.sp, align: TextAlign = TextAlign.Start) = Say(text, m, size, ink.soft, align = align)
-@Composable fun Title(text: String, m: Modifier = Modifier, size: TextUnit = 30.sp) = Say(text, m.semantics { heading() }, size, font = Loud, tight = true)
+@Composable fun Title(text: String, m: Modifier = Modifier, size: TextUnit = 30.sp, align: TextAlign = TextAlign.Start) = Say(text, m.semantics { heading() }, size, font = Loud, tight = true, align = align)
 /** The small line that names a part of a page. */
 @Composable fun Part(text: String, m: Modifier = Modifier) = Say(text, m.padding(bottom = 6.dp).semantics { heading() }, 15.sp, ink.label, 700)
 
