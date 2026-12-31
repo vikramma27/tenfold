@@ -12,9 +12,12 @@ def get(u):
         except OSError: time.sleep(3)
     return None
 old = json.load(open('rec/names.json')) if os.path.exists('rec/names.json') else {}
+# What is there is kept, so the next run goes on from here instead of starting again.
+START = time.time(); BUDGET = 100 * 60
 def one(it):
     w, l = it
     if old.get(w) and os.path.exists(f'rec/{w}.ogg'): return w, old[w]
+    if time.time() - START > BUDGET: why['left for the next run'] += 1; return w, None
     for name, u in l:
         b = get(u)
         if not b: continue
@@ -32,6 +35,7 @@ t = time.time(); done = []
 with ThreadPoolExecutor(3) as ex:
     for n, r in enumerate(ex.map(one, urls.items())):
         done.append(r)
+        if n % 100 == 99: json.dump({**old, **{w: x for w, x in done if x}}, open('rec/names.json', 'w'))
         if n % 200 == 0: print(n, 'of', len(urls), round(time.time() - t), 's', dict(why), flush=True)
 json.dump({w: n for w, n in done if n}, open('rec/names.json', 'w'))
 db = sqlite3.connect(f'{OUT}/words.db'); at = 0
