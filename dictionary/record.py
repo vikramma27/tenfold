@@ -1,5 +1,5 @@
 """Fetches people's recordings of the words to learn (Wikimedia Commons), evens them out and puts them into one file. record.py <out>"""
-import json, os, sqlite3, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, collections
+import json, os, re, sqlite3, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, collections
 from concurrent.futures import ThreadPoolExecutor
 OUT = sys.argv[1]; urls = json.load(open(f'{OUT}/urls.json')); os.makedirs('rec', exist_ok=True); why = collections.Counter()
 def get(u):
@@ -8,18 +8,29 @@ def get(u):
         except urllib.error.HTTPError as e:
             why[e.code] += 1
             if e.code == 404: return None
-            time.sleep(min(60, int(e.headers.get('Retry-After') or 0) or 4 * 2 ** k))
+            time.sleep(max(int(e.headers.get('Retry-After') or 0), 8 * 2 ** k) if k < 4 else 0)
         except OSError: time.sleep(3)
     return None
 old = json.load(open('rec/names.json')) if os.path.exists('rec/names.json') else {}
 # What is there is kept, so the next run goes on from here instead of starting again.
-START = time.time(); BUDGET = 100 * 60
+START = time.time(); BUDGET = int(os.environ.get('BUDGET', 20 * 60))
+# Wikimedia asks for patience: hardly more than one file in ten seconds. A copy of many of the same files, each with
+# its address on Commons, lies on Hugging Face; what is there is taken from there.
+MIRROR = 'https://huggingface.co/datasets/Reza2kn/wiktionary-ipa-audio-en/resolve/6fddef704d13100a74e908872e339ea22a8aaaa6/'
+def key(u): p = urllib.parse.unquote(u).split('/'); return (p[-2] if '/transcoded/' in u else p[-1]).replace(' ', '_').lower()
+there = {}
+for l in (get(MIRROR + 'metadata.jsonl') or b'').decode().splitlines(): x = json.loads(l); there.setdefault(key(x['audio_url']), MIRROR + x['file_name'])
+def original(u): return re.sub(r'/transcoded/(.*)/[^/]+$', r'/\1', u)
+for w, l in urls.items(): l.sort(key=lambda q: key(q[1]) not in there)
+print(sum(key(l[0][1]) in there for l in urls.values()), 'of', len(urls), 'words are in the copy', flush=True)
 def one(it):
     w, l = it
     if old.get(w) and os.path.exists(f'rec/{w}.ogg'): return w, old[w]
-    if time.time() - START > BUDGET: why['left for the next run'] += 1; return w, None
+    far = key(l[0][1]) not in there
+    if far and time.time() - START > BUDGET: why['left for the next run'] += 1; return w, None
     for name, u in l:
-        b = get(u)
+        u = there.get(key(u)) or original(u); b = get(u)
+        if 'wikimedia' in u: time.sleep(8)
         if not b: continue
         r = f'rec/{w}.in'; o = f'rec/{w}.ogg'; open(r, 'wb').write(b)
         # No silence around it, the same loudness for all, and a breath of fade at the ends.
@@ -32,11 +43,14 @@ def one(it):
         else: why['bad file'] += 1
     return w, None
 t = time.time(); done = []
-with ThreadPoolExecutor(3) as ex:
-    for n, r in enumerate(ex.map(one, urls.items())):
-        done.append(r)
-        if n % 100 == 99: json.dump({**old, **{w: x for w, x in done if x}}, open('rec/names.json', 'w'))
-        if n % 200 == 0: print(n, 'of', len(urls), round(time.time() - t), 's', dict(why), flush=True)
+near = [i for i in urls.items() if key(i[1][0][1]) in there]; far = [i for i in urls.items() if key(i[1][0][1]) not in there]
+def every():
+    with ThreadPoolExecutor(6) as ex: yield from ex.map(one, near)
+    yield from map(one, far)
+for n, r in enumerate(every()):
+    done.append(r)
+    if n % 100 == 99: json.dump({**old, **{w: x for w, x in done if x}}, open('rec/names.json', 'w'))
+    if n % 200 == 0: print(n, 'of', len(urls), round(time.time() - t), 's', dict(why), flush=True)
 json.dump({w: n for w, n in done if n}, open('rec/names.json', 'w'))
 db = sqlite3.connect(f'{OUT}/words.db'); at = 0
 with open(f'{OUT}/voices.bin', 'wb') as o:
