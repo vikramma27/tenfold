@@ -18,7 +18,9 @@ Voices of real people for single words: Wikimedia Commons, by the volunteers of 
 
 # Tamil
 
-Most Tamil was translated by a machine: IndicTrans2 by AI4Bharat. MIT. The single words were translated back into English as a check, and dropped where they did not return. Two hundred words were written with an AI and carry that Tamil. Where the Tamil comes from a machine, the page of the word says so.
+Tamil words for English ones: Tamil Wiktionary (ta.wiktionary.org), by its many authors, among them the word lists of the Tamil Virtual Academy. Creative Commons Attribution-ShareAlike 4.0. They were selected and shortened.
+
+Tamil meanings and sentences, and the words people had not written: translated by a machine, IndicTrans2 by AI4Bharat. MIT. Such single words were translated back into English as a check, and dropped where they did not return. Two hundred words were written with an AI and carry that Tamil. Where the Tamil comes from a machine, the page of the word says so.
 
 # Downloaded only when you ask for it
 

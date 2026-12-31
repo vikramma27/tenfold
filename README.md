@@ -30,7 +30,7 @@ Download the file on your phone, open it, and allow your browser to install apps
 | `core` | What needs no phone: memory, level, choice of the ten, comparison of sounds, times of messages |
 | `voice` | The voices (ONNX Runtime 1.28) |
 | `ear` | The ear: a small Rust bridge to Telegram's TinyASR |
-| `dictionary` | Builds the dictionary from Open English WordNet, Wiktionary, Tatoeba and Wikimedia Commons, with Tamil by AI4Bharat's IndicTrans2 |
+| `dictionary` | Builds the dictionary from Open English WordNet, Wiktionary, Tatoeba and Wikimedia Commons, with Tamil from the Tamil Wiktionary and AI4Bharat's IndicTrans2 |
 | `site` | The website |
 
 Everything is built on GitHub Actions:
