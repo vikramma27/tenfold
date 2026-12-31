@@ -1,0 +1,53 @@
+name: Part
+# A quick look: core tests, the build, and chosen test classes on one virtual phone.
+on:
+  workflow_dispatch:
+    inputs:
+      class: { description: "Test classes, separated by commas; empty: build only", default: "" }
+      font: { description: "Size of letters, such as 1.3", default: "" }
+      small: { description: "A small old phone", type: boolean, default: false }
+      apks: { description: "Take the test builds of this earlier run", default: "" }
+permissions: { contents: read, actions: read }
+concurrency: { group: "part-${{ github.ref }}-${{ inputs.class }}-${{ inputs.small }}-${{ inputs.font }}", cancel-in-progress: true }
+jobs:
+  core:
+    if: ${{ !inputs.apks }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with: { gradle-version: 9.9.4 }
+      - run: gradle :core:test --configure-on-demand
+  app:
+    if: ${{ !inputs.apks }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/build
+        with: { abi: x86_64 }
+      - run: gradle :app:compileDebugKotlin -Pabis=x86_64
+      - run: gradle :app:assembleDebug :app:assembleDebugAndroidTest -Pabis=x86_64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: app-x86_64, path: "app/build/outputs/apk/**/*.apk", retention-days: 5 }
+  phone:
+    needs: app
+    if: ${{ !cancelled() && inputs.class != '' && (needs.app.result == 'success' || inputs.apks) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: app-x86_64, path: app/build/outputs/apk, run-id: "${{ inputs.apks || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env: { CLASS: "${{ inputs.class }}", FONT: "${{ inputs.font }}", SIZE: "${{ inputs.small && '640x1136' || '' }}", DENSITY: "${{ inputs.small && '320' || '' }}" }
+        with: { api-level: "${{ inputs.small && 29 || 34 }}", target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 4096M, heap-size: 256M, disk-size: 8G, disable-animations: false, emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim, script: bash .github/phone.sh }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: shots-part, path: shots, retention-days: 7 }
