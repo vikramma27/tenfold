@@ -52,7 +52,7 @@ def sit(n):
     while k < n:
         dead(); l = [w for x in tree() for w in words(x) if w]
         if 'I knew this' in l: touch('Got it'); k += 1
-        elif 'It comes back in a moment' in l: touch('It comes back in a moment')
+        elif 'Carry on' in l: touch('Carry on')
         elif "I don't remember" in l or 'Close' in l: touch("I don't remember", scroll=True)
         else: time.sleep(.5)
 
