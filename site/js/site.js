@@ -16,7 +16,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 float fbm(vec2 p){float v=noise(p)*.55;p=p*2.03+7.1;v+=noise(p)*.28;p=p*2.01+3.7;return v+noise(p)*.17;}
 void main(){vec2 xy=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y);float m=min(r.x,r.y*.9);vec2 v=(xy-.5*r)/m;vec2 q=v*a.zw*2.2+go+20.;float w=fbm(q*1.3+4.+t*.03),n=fbm(q+b.x*(w-.5));float d=length((v-vec2(0.,-.2))*vec2(.8,1.1));float pool=smoothstep(1.15,0.,d);
 vec3 c=mix(c0,c1,smoothstep(.22,.95,n*.75+pool*.55));c+=c2*pow(clamp(n*1.35-.25,0.,1.),b.y*2.)*pool*.5;
-if(b.w>.01){vec2 s=v-vec2(0.,-.75);float g=atan(s.x,s.y);c+=c2*noise(vec2(g*9.+t*.05,t*.12))*noise(vec2(g*23.-t*.08,3.))*b.w*smoothstep(1.7,.1,length(s))*.5;}
+if(b.w>.01){vec2 s=v-vec2(0.,-.5*r.y/m-.12);float g=atan(s.x,s.y);c+=c2*noise(vec2(g*9.+t*.05,t*.12))*noise(vec2(g*23.-t*.08,3.))*b.w*smoothstep(1.7,.1,length(s))*.5;}
 if(b.z>.01)for(int k=0;k<2;k++){float f=float(k);vec2 g=v*(9.+7.*f)+go*(3.+2.*f)+f*9.;vec2 i=floor(g);vec2 o=vec2(hash(i),hash(i+7.3))*.7+.15;float s=hash(i+3.1);c+=c2*smoothstep(.07,0.,length(fract(g)-o))*step(.72,s)*(.5+.5*sin(t*3.*s+s*40.))*b.z;}
 c*=1.-.5*smoothstep(.5,1.5,length((xy-.5*r)/r)*2.);c+=(hash(xy+fract(t)*61.)-.5)*.035;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`))
   gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); u = Object.fromEntries(['r', 'a', 'b', 'go', 't', 'c0', 'c1', 'c2'].map(n => [n, gl.getUniformLocation(p, n)]))
