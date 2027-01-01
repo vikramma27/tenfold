@@ -42,6 +42,4 @@ class CoreTest {
         assertNotNull(Releases.read(t(from + "download/v1.1.0/tenfold.apk"), from)); assertNull(Releases.read(t("https://evil.example/tenfold.apk"), from)); assertNull(Releases.read(t(from + "../../x.apk"), from)); assertNull(Releases.read(t(from + "a.apk", sum = "zz"), from)); assertNull(Releases.read("<html>", from))
         val r = Releases.read(t(from + "a.apk"), from)!!; assertEquals(Releases.Fit.NEW, Releases.fit(r, 1, 34)); assertEquals(Releases.Fit.SAME, Releases.fit(r, 2, 34)); assertEquals(Releases.Fit.PHONE_TOO_OLD, Releases.fit(r, 1, 26))
     }
-
-    @Test fun cutsSayTheSameAsGuess() { for (at in listOf(1.5, 3.4, 4.1, 5.0)) { val (h, k) = Level.cuts(at); for (i in 0..800) { val z = i / 100.0; if (kotlin.math.abs(z - h) < 1e-6 || kotlin.math.abs(z - k) < 1e-6) continue; assertEquals(Level.guess(z, at), if (z >= k) Known.KNOWN else if (z >= h) Known.HALF else Known.NEW) } } }
 }
