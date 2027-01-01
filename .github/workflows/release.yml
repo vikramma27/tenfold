@@ -55,7 +55,7 @@ jobs:
           # Nothing in the app may report to anybody. ONNX Runtime does from 1.29 on.
           ! grep -rlaE "events\.data\.microsoft|OneCollector|app-measurement|google-analytics|crashlytics|TelemetryInitializer" x
           # With another key nobody could update any more.
-          $T/apksigner verify --print-certs out/tenfold.apk | grep -q 765068156c88dec8068376750da56975a302d4968056507cda2afe51f47c3bdc || { echo "::error::signed with another key"; exit 1; }
+          $T/apksigner verify --print-certs out/tenfold.apk | grep -q 98759589ec871c40feb8edb2e8a271de55bd6e8c3ed4dfb5190e6fb5bb2a499d || { echo "::error::signed with another key"; exit 1; }
           $T/aapt2 dump badging out/tenfold.apk | grep -q "versionCode='${{ needs.plan.outputs.code }}' versionName='${{ needs.plan.outputs.name }}'"
           python3 .github/update-json.py out/tenfold.apk ${{ needs.plan.outputs.code }} ${{ needs.plan.outputs.name }} "https://github.com/$GITHUB_REPOSITORY/releases/download/v${{ needs.plan.outputs.name }}/tenfold.apk" "releases/${{ needs.plan.outputs.name }}/news.json" out/update.json
           cd out; sha256sum tenfold.* update.json | tee checksums.txt; ls -l
