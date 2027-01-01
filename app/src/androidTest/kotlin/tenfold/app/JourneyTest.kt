@@ -14,6 +14,7 @@ import tenfold.app.Hand.has
 import tenfold.app.Hand.known
 import tenfold.app.Hand.on
 import tenfold.app.Hand.open
+import tenfold.app.Hand.pace
 import tenfold.app.Hand.ready
 import tenfold.app.Hand.say
 import tenfold.app.Hand.see
