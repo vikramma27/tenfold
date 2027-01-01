@@ -36,12 +36,14 @@ import tenfold.core.Grade as Recall
     /** One touch for one step: a second one, or one meant for the page before, does nothing. */
     fun once(k: Int, f: () -> Unit) { if (k != n || acted || android.os.SystemClock.uptimeMillis() - since < 350) return; acted = true; f() }
     // Left open over night, or a word was learnt on its own page or in a message: the plan is made again.
-    LaunchedEffect(seen) { if (seen && home && withContext(Dispatchers.Default) { sit.stale() }) renew() }
+    // Counted from the events themselves: a short absence may pass without the page being drawn in between.
+    var back by remember { mutableIntStateOf(0) }; androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { back++; onPauseOrDispose {} }
+    LaunchedEffect(seen, back) { if (seen && home && withContext(Dispatchers.Default) { sit.stale() }) renew() }
     Box(Modifier.fillMaxSize()) { AnimatedContent(Triple(sit, n, step), transitionSpec = { if (still) (fadeIn(tween(120)) togetherWith fadeOut(tween(120))) else (fadeIn(tween(420, 60)) + scaleIn(tween(620, easing = EaseOutCubic), 1.12f)) togetherWith (fadeOut(tween(260)) + scaleOut(tween(360), .94f)) }, label = "show") { (sitting, k, s) -> val now = sitting === sit && k == n; CompositionLocalProvider(LocalFront provides (front && now)) { Box(Modifier.fillMaxSize()) { val e = s?.let { entryOf(it.word) }
         when { s == null -> Curtain(sit, !home || sit.only, end); e == null -> LaunchedEffect(Unit) { sit.next(); on() }
             s is Meet -> { val film = remember { Film(a, e) }; val coach = rememberCoach(e); fun got() { once(k) { film.hold(); a.days.meet(e.word); sit.next(); on() } }
                 val go by rememberUpdatedState(::got)
-                LaunchedEffect(seen && now) { if (!seen || !now) film.sleep() else if (spoken || a.reel.on.value) film.hold() else if (!film.held && !film.on) { delay(if (still) 250 else 700); film.play(coach) { go() } } }; DisposableEffect(Unit) { onDispose { film.sleep() } }; Awake(film.on)
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) { film.sleep() }; LaunchedEffect(seen && now, back) { if (!seen || !now) film.sleep() else if (spoken || a.reel.on.value) film.hold() else if (!film.held && !film.on) { delay(if (still) 250 else 700); film.play(coach) { go() } } }; DisposableEffect(Unit) { onDispose { film.sleep() } }; Awake(film.on)
                 val knew = { once(k) { film.hold(); scope.launch { val x = withContext(Dispatchers.Default) { a.days.swap(e.word) }; undo = e.word to x; sit.swap(x); on() } } }
                 Scene(e, knew = knew, film = film, coach = coach, head = { Head(home, day, e.word, { nav.back() }) { Round(if (film.on) Sign.PAUSE else Sign.PLAY, if (film.on) "Pause" else "Play", size = 48.dp) { if (film.on) film.hold() else film.play(coach) { go() } } } }, bar = { Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Soft("I knew this", Modifier.weight(1f), ta = "முன்பே தெரியும்", on = knew); Main("Got it", Modifier.weight(1f), ta = "புரிந்தது", fill = { film.left }) { got() } } }) }
