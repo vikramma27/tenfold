@@ -27,6 +27,7 @@ object Poster {
         // The name at the head, what it means at the foot, and air between.
         y = maxOf(y + h * .02f, h - pad - high()); for (x in l) { k.save(); k.translate(pad, y); x.draw(k); k.restore(); y += x.height + gap }
         return b }
+    /** How wide for its height the last one was, held upright. */ @Volatile internal var drawn = 0f; private set
     /** Which of today's words the home screen shows: every two hours another one that is not learnt yet, and when all are, they take turns. */
     fun current(a: App): String? { val t = a.diary.days.value["${dayOf()}"] ?: return null; val l = t.words.filter { it !in t.done }.ifEmpty { t.words }; return l.getOrNull((System.currentTimeMillis() / 7_200_000 % l.size.coerceAtLeast(1)).toInt()) }
     private fun ids(a: Context) = AppWidgetManager.getInstance(a).getAppWidgetIds(ComponentName(a, Card::class.java))
@@ -37,14 +38,16 @@ object Poster {
     fun offers(a: App) = can(a) && !there(a) && !sp(a).getBoolean("offered", false) && a.diary.days.value.values.any { it.full }
     fun offered(a: Context, yes: Boolean = true) = sp(a).edit().putBoolean("offered", yes).apply()
     /** Android asks where to put it, and shows how it will look. False: this home screen does not take it. */
-    suspend fun pin(a: App): Boolean { offered(a); val b = withContext(Dispatchers.Default) { runCatching { a.days.today(); current(a)?.let { a.words.entry(it) }?.let { draw(a, it, 720, 330) } }.getOrNull() }
+    suspend fun pin(a: App): Boolean { offered(a); val b = withContext(Dispatchers.Default) { runCatching { a.days.today(); current(a)?.let { a.words.entry(it) }?.let { draw(a, it, 720, 440) } }.getOrNull() }
         val x = Bundle(); if (b != null) x.putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, RemoteViews(a.packageName, R.layout.card).apply { setImageViewBitmap(R.id.picture, b) })
         return runCatching { AppWidgetManager.getInstance(a).requestPinAppWidget(ComponentName(a, Card::class.java), x, null) }.getOrDefault(false) }
     suspend fun widgets(a: App) { val m = AppWidgetManager.getInstance(a); val ids = m.getAppWidgetIds(ComponentName(a, Card::class.java)); if (ids.isEmpty() || !a.started.value) return
-        if (!a.diary.taste.value.ready) { for (id in ids) { val v = RemoteViews(a.packageName, R.layout.card); v.setImageViewResource(R.id.picture, R.drawable.icon_start); v.setContentDescription(R.id.picture, "Tenfold"); v.setOnClickPendingIntent(R.id.picture, open(a, null)); runCatching { m.updateAppWidget(id, v) } }; return }
+        if (!a.diary.taste.value.ready) { for (id in ids) { val v = RemoteViews(a.packageName, R.layout.card_start); v.setContentDescription(R.id.picture, "Tenfold"); v.setOnClickPendingIntent(R.id.picture, open(a, null)); runCatching { m.updateAppWidget(id, v) } }; return }
         withContext(Dispatchers.Default) { a.days.today(); val w = current(a) ?: return@withContext; val e = a.words.entry(w) ?: return@withContext
-            for (id in ids) { val o = m.getAppWidgetOptions(id); val d = a.resources.displayMetrics.density; val x = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 480) * d).toInt(); val y = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120).coerceIn(60, 320) * d).toInt(); val f = minOf(1f, 900f / x)
-                val v = RemoteViews(a.packageName, R.layout.card); v.setImageViewBitmap(R.id.picture, draw(a, e, (x * f).toInt(), (y * f).toInt())); v.setContentDescription(R.id.picture, "${e.word}: ${e.meaning}"); v.setOnClickPendingIntent(R.id.picture, open(a, w)); runCatching { m.updateAppWidget(id, v) } } } }
+            // Android names the place twice: held upright it is as wide as the least width and as high as the greatest height, held sideways the other way round.
+            for (id in ids) { val o = m.getAppWidgetOptions(id); val d = a.resources.displayMetrics.density; fun n(k: String, or: Int) = o.getInt(k, 0).let { if (it > 0) it else or }
+                fun view(wide: Int, high: Int): RemoteViews { val x = wide.coerceIn(110, 640) * d; val y = high.coerceIn(50, 420) * d; val f = minOf(1f, 800f / x, 600f / y); drawn = x / y; return RemoteViews(a.packageName, R.layout.card).apply { setImageViewBitmap(R.id.picture, draw(a, e, (x * f).toInt(), (y * f).toInt())); setContentDescription(R.id.picture, "${e.word}: ${e.meaning}"); setOnClickPendingIntent(R.id.picture, open(a, w)) } }
+                runCatching { val side = view(n(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 480), n(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)); m.updateAppWidget(id, RemoteViews(side, view(n(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320), n(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160)))) } } } }
     fun open(a: Context, word: String?, show: Boolean = false): PendingIntent = PendingIntent.getActivity(a, 0, Intent(a, Main::class.java).setAction("tenfold.open").setData(Uri.fromParts("tenfold", (if (show) "show" else "word") + ":" + word.orEmpty(), null)).putExtra("word", word).putExtra("show", show).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 }
 
