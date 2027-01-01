@@ -9,6 +9,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
@@ -48,7 +49,7 @@ private class Opening(val x: Float) : Shape { override fun createOutline(size: S
 
 @Composable private fun Pages(nav: Nav) { val top = nav.leaves.lastOrNull { !it.going }; val solid = nav.leaves.indexOfLast { it.open.value >= 1f && !it.going }; val still = LocalStill.current
     BackHandler(top != null || nav.tab != Tab.TODAY) { if (top != null) nav.back() else nav.tab = Tab.TODAY }
-    @Composable fun layer(i: Int, content: @Composable () -> Unit) { val hidden = i < solid; val front = i == nav.leaves.lastIndex || i == nav.leaves.indexOfLast { !it.going }; Box(Modifier.fillMaxSize().then(if (front) Modifier else Modifier.clearAndSetSemantics {}).drawWithContent { if (!hidden) drawContent() }) { CompositionLocalProvider(LocalFront provides front) { content() } } }
+    @Composable fun layer(i: Int, content: @Composable () -> Unit) { val hidden = i < solid; val front = i == nav.leaves.lastIndex || i == nav.leaves.indexOfLast { !it.going }; Box(Modifier.fillMaxSize().zIndex(i + 1f)/* What is covered is not there at all: not drawn, and not in the way of those who have the page read to them. */.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { if (!hidden) p.place(0, 0) } }.then(if (front) Modifier else Modifier.clearAndSetSemantics {})) { CompositionLocalProvider(LocalFront provides front) { content() } } }
     layer(-1) { Home(nav) }
     nav.leaves.toList().forEachIndexed { i, l -> key(l) {
         LaunchedEffect(l.going) { if (l.going) { l.open.animateTo(0f, if (still) snap() else tween(340, easing = CubicBezierEasing(.6f, 0f, .8f, .4f))); nav.leaves.remove(l) } else l.open.animateTo(1f, if (still) snap() else tween(560, easing = CubicBezierEasing(.2f, .7f, .2f, 1f))) }

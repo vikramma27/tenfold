@@ -59,8 +59,8 @@ private fun tamil(s: String) = s.any { it in '\u0B80'..'\u0BFF' }
 
 /** Gives way under the finger, and springs back. */
 @Composable fun Modifier.tap(label: String? = null, role: Role = Role.Button, enabled: Boolean = true, shape: Shape = RectangleShape, on: () -> Unit): Modifier {
-    val i = remember { MutableInteractionSource() }; val down by i.collectIsPressedAsState(); val s by animateFloatAsState(if (down) .955f else 1f, spring(.5f, 700f), label = "tap"); val h = LocalHapticFeedback.current; val focus by i.collectIsFocusedAsState(); val ring = ink.high
-    return graphicsLayer { scaleX = s; scaleY = s }.then(if (focus) Modifier.border(2.dp, ring, shape) else Modifier).clip(shape).clickable(i, null, enabled, label, role) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); on() }
+    val i = remember { MutableInteractionSource() }; val down by i.collectIsPressedAsState(); val s by animateFloatAsState(if (down) .955f else 1f, spring(.5f, 700f), label = "tap"); val h = LocalHapticFeedback.current; val focus = i.collectIsFocusedAsState(); val ring = ink.high
+    return graphicsLayer { scaleX = s; scaleY = s }/* Drawn, not added: a button that is rebuilt under the finger loses the touch. */.drawWithCache { val o = shape.createOutline(size, layoutDirection, this); onDrawWithContent { drawContent(); if (focus.value) drawOutline(o, ring, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx())) } }.clip(shape).clickable(i, null, enabled, label, role) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); on() }
 }
 private val pill = RoundedCornerShape(50)
 /** [fill]: 0 to 1 while the button is about to press itself, else below 0. [ta]: the same in Tamil, small. */
