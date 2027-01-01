@@ -13,6 +13,7 @@ class Cues(private val a: App) {
     fun allowed() = nm.areNotificationsEnabled()
     /** Asked whether messages may come, and answered with not now: a few days of peace. */
     fun asks() = !allowed() && System.currentTimeMillis() > sp.getLong("later", 0); fun later() = sp.edit().putLong("later", System.currentTimeMillis() + 5 * 86_400_000L).apply()
+    init { channel() }
     private fun channel() = nm.createNotificationChannel(NotificationChannel("cues", "Words through the day", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "A new word, a word that is fading, and the look back in the evening" })
     /** Sets the alarm for the next moment. */
     fun plan() { val t = a.diary.taste.value; fun pi(evening: Boolean) = PendingIntent.getBroadcast(a, 1, Intent(a, Alarm::class.java).putExtra("evening", evening), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
