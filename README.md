@@ -8,6 +8,8 @@ Tenfold is a free English–Tamil dictionary for Android that teaches at least t
 
 [**Website**](https://vikramma27.github.io/tenfold/) · [**Download for Android 9 and newer**](https://github.com/vikramma27/tenfold/releases/latest/download/tenfold.apk) · [All versions](https://github.com/vikramma27/tenfold/releases)
 
+<p align="center"><img src="site/assets/shot-today.webp" width="200" alt="today"> <img src="site/assets/shot-forge.webp" width="200" alt="forge"> <img src="site/assets/shot-brittle.webp" width="200" alt="brittle"> <img src="site/assets/shot-ten-of-ten.webp" width="200" alt="ten-of-ten"></p>
+
 ## What it does
 
 - **Every word opens in the same order:** the word, how it is said (written out and spoken), its meaning in English, its meaning in Tamil, and sentences from real life.
