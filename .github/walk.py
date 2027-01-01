@@ -44,8 +44,13 @@ def back(): sh('input keyevent 4'); time.sleep(1)
 def greet():
     """The first minutes: the opening, the test, the rhythm, the voices."""
     touch('Begin', s=120)
-    for n in range(1, 13): wait(f'{n} of 12'); touch('Half known' if n % 3 else 'New to me', scroll=True)
-    wait('You know about', part=True, s=40); time.sleep(2); touch('Continue', scroll=True); touch("No messages, thanks", scroll=True); touch('Start without them', scroll=True); wait('Got it', s=60)
+    n = 1; wait('1 of ', part=True)
+    while find('You know about', True) is None:   # 1.0.0 asks eighteen, later versions twelve
+        if find(f'{n} of ', True) is not None: touch('Half known' if n % 3 else 'New to me', scroll=True); n += 1
+        elif n > 19: sys.exit('the test does not end')
+    time.sleep(2); touch('Continue', scroll=True); touch("No messages, thanks", scroll=True); time.sleep(1); old = find('Start without them') is None; touch('Show me my ten' if old else 'Start without them', scroll=True)
+    if old: touch("Start today's words", scroll=True, s=60)
+    wait('Got it', s=60)
 def sit(n):
     """Meets n words and answers what is asked in between."""
     k = 0
@@ -58,6 +63,7 @@ def sit(n):
 
 def learnt():
     """What the list of today says; the lesson rests meanwhile."""
+    if find("Today's words") is None: touch('Back' if find('Back') is not None else 'Close'); time.sleep(2); return wait('still to meet', part=True, scroll=True).get('text')   # 1.0.0
     touch("Today's words", s=60); t = wait('still to meet', part=True).get('text'); touch('Back'); return t
 left = lambda t: int(re.search(r'(\d+) still', t)[1])
 sh(f'am start -W -n {PKG}/tenfold.app.Main'); wait('Begin', s=120); time.sleep(2); shot('opening'); greet(); shot('today')

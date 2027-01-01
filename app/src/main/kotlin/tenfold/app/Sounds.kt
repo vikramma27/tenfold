@@ -65,7 +65,9 @@ class Sounds(private val a: App) {
     /** A lesson, or a talk about how a word was said: many sounds and silences in a row. Any other sound ends it. */
     fun lesson(f: suspend () -> Unit) = start { taught = true; val am = a.getSystemService(AudioManager::class.java); val q = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(how).build(); if (!silent()) am.requestAudioFocus(q); try { f() } finally { taught = false; am.abandonAudioFocusRequest(q) } }
     /** Two notes, up for right and down for not yet. */
-    suspend fun chime(ok: Boolean) { if (silent()) return; val r = 22_050; val n = r * 42 / 100; val (f, g) = if (ok) 659.3 to 987.8 else 349.2 to 293.7; play(FloatArray(n) { i -> val t = i.toDouble() / r; fun note(h: Double, at: Double) = if (t < at) 0.0 else (kotlin.math.sin(2 * Math.PI * h * (t - at)) + .3 * kotlin.math.sin(4 * Math.PI * h * (t - at))) * kotlin.math.exp(-(t - at) * 9) * ((t - at) * 200).coerceAtMost(1.0); (.16 * (note(f, 0.0) + note(g, .12))).toFloat() }, r) {} }
+    suspend fun chime(ok: Boolean) { if (silent()) return; val r = 22_050; val n = r * 42 / 100; val (f, g) = if (ok) 659.3 to 987.8 else 349.2 to 293.7; play(FloatArray(n) { i -> val t = i.toDouble() / r
+        fun note(h: Double, at: Double) = if (t < at) 0.0 else (kotlin.math.sin(2 * Math.PI * h * (t - at)) + .3 * kotlin.math.sin(4 * Math.PI * h * (t - at))) * kotlin.math.exp(-(t - at) * 9) * ((t - at) * 200).coerceAtMost(1.0)
+        (.16 * (note(f, 0.0) + note(g, .12))).toFloat() }, r) {} }
     /** Now it is your turn. */
     suspend fun tone() { if (silent()) return; val r = 22_050; play(FloatArray(r * 12 / 100) { i -> val t = i.toDouble() / r; (.14 * kotlin.math.sin(2 * Math.PI * 880 * t) * kotlin.math.sin(Math.PI * t / .12)).toFloat() }, r) {}; delay(120) }
     /** What the person said, as loud as the other voices. */
