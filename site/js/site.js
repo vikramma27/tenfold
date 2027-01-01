@@ -11,8 +11,8 @@ const cv = document.getElementById('air'), gl = cv.getContext('webgl', { antiali
 if (gl) {
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x }, p = gl.createProgram()
   gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float;uniform vec2 r;uniform vec4 a,b;uniform vec2 go;uniform float t;uniform vec3 c0,c1,c2;
-float wrap(float x){return x-floor((x+.5)/289.)*289.;}float stir(float x){return wrap((34.*x+1.)*x);}float hash(vec2 p){return (stir(stir(wrap(p.x))+wrap(p.y))+.5)/289.;}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float wrap(float x){return x-floor((x+.5)/289.)*289.;}float stir(float x){return wrap((34.*x+1.)*x);}vec4 stir4(vec4 x){vec4 y=(34.*x+1.)*x;return y-floor((y+.5)/289.)*289.;}float hash(vec2 p){return (stir(stir(wrap(p.x))+wrap(p.y))+.5)/289.;}
+float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);i-=floor((i+.5)/289.)*289.;vec4 h=stir4(stir4(vec4(i.x,i.x+1.,i.x,i.x+1.))+vec4(i.y,i.y,i.y+1.,i.y+1.));vec2 m=mix(h.xy,h.zw,f.y);return (mix(m.x,m.y,f.x)+.5)/289.;}
 float fbm(vec2 p){float v=noise(p)*.55;p=p*2.03+7.1;v+=noise(p)*.28;p=p*2.01+3.7;return v+noise(p)*.17;}
 void main(){vec2 xy=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y);float m=min(r.x,r.y*.9);vec2 v=(xy-.5*r)/m;vec2 q=v*a.zw*2.2+go+20.;float w=fbm(q*1.3+4.+t*.03),n=fbm(q+b.x*(w-.5));float d=length((v-vec2(0.,-.2))*vec2(.8,1.1));float pool=smoothstep(1.15,0.,d);
 vec3 c=mix(c0,c1,smoothstep(.22,.95,n*.75+pool*.55));c+=c2*pow(clamp(n*1.35-.25,0.,1.),b.y*2.)*pool*.5;

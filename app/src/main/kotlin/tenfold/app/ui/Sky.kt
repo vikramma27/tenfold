@@ -35,11 +35,11 @@ private val airs = mapOf(
 private const val CODE = """
 uniform float2 r; uniform float t; uniform float4 a; uniform float4 b; uniform float lift;
 layout(color) uniform half4 c0; layout(color) uniform half4 c1; layout(color) uniform half4 c2;
-// Whole numbers only, and small ones: every phone's graphics chip comes to the same result, so the squares of the noise meet without a seam.
+// Whole numbers only, and small ones: every phone's graphics chip comes to the same result, so the squares of the noise meet without a seam. Four corners in one step.
 float wrap(float x) { return x - floor((x + .5) / 289.) * 289.; }
-float stir(float x) { return wrap((34. * x + 1.) * x); }
-float hash(float2 p) { return (stir(stir(wrap(p.x)) + wrap(p.y)) + .5) / 289.; }
-float noise(float2 p) { float2 i = floor(p); float2 f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + float2(1, 0)), f.x), mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y); }
+float4 stir(float4 x) { float4 y = (34. * x + 1.) * x; return y - floor((y + .5) / 289.) * 289.; }
+float hash(float2 p) { return (stir(float4(stir(float4(wrap(p.x))).x + wrap(p.y))).x + .5) / 289.; }
+float noise(float2 p) { float2 i = floor(p); float2 f = p - i; f = f * f * (3. - 2. * f); i -= floor((i + .5) / 289.) * 289.; float4 h = stir(stir(float4(i.x, i.x + 1., i.x, i.x + 1.)) + float4(i.y, i.y, i.y + 1., i.y + 1.)); float2 m = mix(h.xy, h.zw, f.y); return (mix(m.x, m.y, f.x) + .5) / 289.; }
 float fbm(float2 p) { float v = noise(p) * .55; p = p * 2.03 + 7.1; v += noise(p) * .28; p = p * 2.01 + 3.7; return v + noise(p) * .17; }
 half4 main(float2 xy) {
   float2 u = (xy - .5 * r) / r.x; float2 q = u * a.zw * 2.2 + a.xy * t + 20.;
