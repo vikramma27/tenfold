@@ -34,8 +34,8 @@ val LocalApp = staticCompositionLocalOf<App> { error("no app") }; val LocalNav =
     fun begin() { home(); idle = false }
     fun home() { leaves.forEach { it.going = true }; tab = Tab.TODAY } }
 
-/** A page comes up like a slanted sheet of light. */
-private class Opening(val x: Float) : Shape { override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline { val lean = size.width * .30f; val y = size.height - x * (size.height + lean); return Outline.Generic(Path().apply { moveTo(0f, y); lineTo(size.width, y + lean); lineTo(size.width, size.height + lean * 2); lineTo(0f, size.height + lean * 2); close() }) } }
+/** A page comes up like a slanted sheet of light. Only the picture is cut: a cut shape would also decide what can be read aloud, and at the start it is empty. */
+private fun Modifier.opening(x: () -> Float) = drawWithContent { val o = x(); if (o >= 1f) drawContent() else if (o > 0f) { val lean = size.width * .30f; val y = size.height - o * (size.height + lean); val p = Path().apply { moveTo(0f, y); lineTo(size.width, y + lean); lineTo(size.width, size.height + lean * 2); lineTo(0f, size.height + lean * 2); close() }; drawContext.canvas.save(); drawContext.canvas.clipPath(p); drawContent(); drawContext.canvas.restore() } }
 /** True on the pages above the tabs: the tabs keep the distance to the edge of the screen. */ val LocalHome = staticCompositionLocalOf { false }
 
 @Composable fun Stage(a: App, nav: Nav) { val started by a.started.collectAsState(); val trouble by a.trouble.collectAsState(); val taste by a.diary.taste.collectAsState(); val c = LocalContext.current; val phoneStill = remember { android.provider.Settings.Global.getFloat(c.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
@@ -47,13 +47,13 @@ private class Opening(val x: Float) : Shape { override fun createOutline(size: S
     Column(Modifier.fillMaxSize().sky("", house, clock).safeDrawingPadding().padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally) { Duo("word", "சொல்", "glow", house, clock, height = 84.dp); Spacer(Modifier.height(30.dp))
         if (trouble.isNotEmpty()) { Say(trouble, align = TextAlign.Center); Spacer(Modifier.height(18.dp)); Main("Try again") { a.scope.launch { a.begin() } } } else if (slow) Quiet("Setting up 55,000 words. This happens once.", align = TextAlign.Center) } }
 
-@Composable private fun Pages(nav: Nav) { val top = nav.leaves.lastOrNull { !it.going }; val solid = nav.leaves.indexOfLast { it.open.value >= 1f && !it.going }; val still = LocalStill.current
+@Composable private fun Pages(nav: Nav) { val top = nav.leaves.lastOrNull { !it.going }; val solid by remember { derivedStateOf { nav.leaves.indexOfLast { it.open.value >= 1f && !it.going } } }; val still = LocalStill.current
     BackHandler(top != null || nav.tab != Tab.TODAY) { if (top != null) nav.back() else nav.tab = Tab.TODAY }
     @Composable fun layer(i: Int, content: @Composable () -> Unit) { val hidden = i < solid; val front = i == nav.leaves.lastIndex || i == nav.leaves.indexOfLast { !it.going }; Box(Modifier.fillMaxSize().zIndex(i + 1f)/* What is covered is not there at all: not drawn, and not in the way of those who have the page read to them. */.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { if (!hidden) p.place(0, 0) } }.then(if (front) Modifier else Modifier.clearAndSetSemantics {})) { CompositionLocalProvider(LocalFront provides front) { content() } } }
     layer(-1) { Home(nav) }
     nav.leaves.toList().forEachIndexed { i, l -> key(l) {
         LaunchedEffect(l.going) { if (l.going) { l.open.animateTo(0f, if (still) snap() else tween(340, easing = CubicBezierEasing(.6f, 0f, .8f, .4f))); nav.leaves.remove(l) } else l.open.animateTo(1f, if (still) snap() else tween(560, easing = CubicBezierEasing(.2f, .7f, .2f, 1f))) }
-        layer(i) { Box(Modifier.fillMaxSize().then(if (l.open.value < 1f) Modifier.clip(Opening(l.open.value)) else Modifier).background(house.deep)) { when (val p = l.page) { is Page.Word -> WordPage(p.word); is Page.Show -> Show(p.only); Page.Ten -> Ten { nav.back() }; Page.Night -> Night(); Page.Voices -> Voices(); Page.News -> News(); Page.Papers -> Papers(); Page.Test -> Retest() } } } } } }
+        layer(i) { Box(Modifier.fillMaxSize().opening { l.open.value }.background(house.deep)) { when (val p = l.page) { is Page.Word -> WordPage(p.word); is Page.Show -> Show(p.only); Page.Ten -> Ten { nav.back() }; Page.Night -> Night(); Page.Voices -> Voices(); Page.News -> News(); Page.Papers -> Papers(); Page.Test -> Retest() } } } } } }
 
 @Composable private fun Home(nav: Nav) = Column(Modifier.fillMaxSize()) { Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalHome provides true) { when (nav.tab) { Tab.TODAY -> Today(); Tab.WORDS -> Words(); Tab.GROWN -> Grown(); Tab.SETTINGS -> Settings() } } }
     Ribbon(nav)
