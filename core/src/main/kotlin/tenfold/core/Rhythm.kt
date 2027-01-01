@@ -10,7 +10,8 @@ object Moments {
     /** When the day of this person turns, in minutes after midnight: at three, or in the middle of their sleep when they are awake at three. */
     fun turn(r: Rhythm): Int { val awake = (r.sleep - r.wake + 1440) % 1440; return if ((180 - r.wake + 1440) % 1440 >= awake) 180 else (r.sleep + (1440 - awake) / 2) % 1440 }
     /** How many of the [plan]ned messages before the last are still to come at [now]; the day may run over midnight. */
-    fun ahead(plan: List<Int>, now: Int, turn: Int): Int { fun at(m: Int) = (m - turn + 1440) % 1440; return plan.dropLast(1).count { at(it) > at(now) + 5 } }
+    fun ahead(plan: List<Int>, now: Int, turn: Int): Int { fun at(m: Int) = (m - turn + 1440) % 1440
+        return plan.dropLast(1).count { at(it) > at(now) + 5 } }
     /** [hours]: 24 numbers, how often the person came or answered at each hour. [ignored]: messages in a row nobody touched. */
     fun plan(r: Rhythm, hours: List<Int>, ignored: Int): List<Int> {
         if (!r.on || r.times <= 0) return emptyList()
