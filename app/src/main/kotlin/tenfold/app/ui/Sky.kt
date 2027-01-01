@@ -15,13 +15,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
 import kotlin.math.*
 
+/** Notices a phone that cannot keep up with the moving air, and gives it a simpler one. */
+object Strength { var weak by mutableStateOf(false); private set; /** For pictures of the full air on slow machines. */ internal var full = false; private var slow = 0
+    fun frame(ms: Float) { if (weak || full) return; slow = if (ms > 48) slow + 1 else maxOf(0, slow - 3); if (slow >= 24) weak = true } }
 /** False for a page that lies under another one: it rests. */ val LocalFront = staticCompositionLocalOf { true }
 /** Seconds that run while there is something to see. After [calm] seconds without a touch the scene comes to rest and costs nothing. */
 @Stable class Clock { var t by mutableFloatStateOf(0f); internal var wakes by mutableIntStateOf(0); fun wake() { wakes++ }; internal var from = 0f; /** Seconds since the last [again]. */ val since get() = t - from; fun again() { from = t; wakes++ } }
 @Composable fun rememberClock(key: Any? = Unit, calm: Float = 16f, active: Boolean = true): Clock { val c = remember(key) { Clock() }; val still = LocalStill.current; val front = LocalFront.current; val life by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     LaunchedEffect(c, c.wakes, still, active, front, life.isAtLeast(Lifecycle.State.RESUMED)) { if (!active || !front || !life.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect; if (still) { c.t = c.from + 60f; return@LaunchedEffect }
         var last = withFrameNanos { it }; var spent = 0f
-        while (spent < calm) { val now = withFrameNanos { it }; val d = ((now - last) / 1e9f).coerceAtMost(.05f); last = now; spent += d; c.t += d * (if (spent > calm - 3) ((calm - spent) / 3).coerceIn(0f, 1f) else 1f) } }
+        while (spent < calm) { val now = withFrameNanos { it }; val real = (now - last) / 1e9f; val d = real.coerceAtMost(.05f); last = now; /* A hole of a second is something else than a slow picture. */ if (real < 1) Strength.frame(real * 1000); spent += real.coerceAtMost(1f); c.t += d * (if (spent > calm - 3) ((calm - spent) / 3).coerceIn(0f, 1f) else 1f) } }
     return c }
 
 /** What the air of a scene does. [vx],[vy]: where it drifts; [sx],[sy]: how it is stretched; then turbulence, how sharp the light is, sparks, rays. */
@@ -59,7 +62,7 @@ half4 main(float2 xy) {
 
 /** The moving air behind a scene. */
 @Composable fun Modifier.sky(act: String, g: Grade, clock: Clock, lift: Float = 1f): Modifier { val a = airs[act] ?: airs.getValue("")
-    if (Build.VERSION.SDK_INT >= 33) { val lens = remember { runCatching { Lens() }.getOrNull() }
+    if (Build.VERSION.SDK_INT >= 33 && !Strength.weak) { val lens = remember { runCatching { Lens() }.getOrNull() }
         // Air is soft: half the size and thirty pictures a second look the same and cost an eighth.
         val layer = rememberGraphicsLayer(); val seen = remember { arrayOfNulls<Any>(1) }
         if (lens != null) return drawBehind { val w = (size.width / 2).toInt().coerceAtLeast(1); val h = (size.height / 2).toInt().coerceAtLeast(1); val key = listOf((clock.t * 30).toInt(), w, h, act, g, lift)
