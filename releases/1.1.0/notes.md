@@ -1,4 +1,4 @@
-**The app teaches by itself.** Open it, and the lesson is already running: the word moves, a voice says it, then its meaning, its Tamil, a sentence, and the next word. No button. Touch or scroll, and it waits for you. Nobody answers a question? One wrong choice after the other steps back.
+**The app teaches by itself.** Open it, and the lesson is already running: the word moves, a voice says it, then its meaning, its Tamil, a sentence, and the next word. No button. Touch or scroll, and it waits for you. When you do not answer a question, wrong choices step back one by one.
 
 **Say it, and get an answer.** Touch the microphone and say the word. Tenfold tells you how it was, from "Spot on, first try!" to "Almost. I missed the end", says it the right way, and asks once more. You can hear yourself next to the right sound. It needs the optional part that listens (34 MB), and works without internet.
 
@@ -6,6 +6,10 @@
 
 Also new
 
+- After your first ten words the app offers to put a word on your home screen. One touch, and it is there, another one every two hours. On some phones it was cut off before; now it fits.
+- It notices a phone that cannot keep up with the moving background, and gives it a lighter one.
+- It stops listening the moment you leave the page, and "Move on" no longer praises what was not said.
+- For those who work at night, the day turns while they sleep.
 - The clock for your day follows your finger from any point of the ring, every time.
 - The moving background no longer breaks into squares on some phones.
 - After a wrong answer you see what you chose and what that means.

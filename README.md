@@ -10,7 +10,7 @@ Its sign says what it does: an English letter steps into the light, and its shad
 
 [**Website**](https://vikramma27.github.io/tenfold/) · [**Download for Android 9 and newer**](https://github.com/vikramma27/tenfold/releases/latest/download/tenfold.apk) · [All versions](https://github.com/vikramma27/tenfold/releases)
 
-<p align="center"><img src="site/assets/shot-today.webp" width="200" alt="today"> <img src="site/assets/shot-forge.webp" width="200" alt="forge"> <img src="site/assets/shot-brittle.webp" width="200" alt="brittle"> <img src="site/assets/shot-ten-of-ten.webp" width="200" alt="ten-of-ten"></p>
+<p align="center"><img src="site/assets/shot-lesson.webp" width="200" alt="lesson"> <img src="site/assets/shot-forge.webp" width="200" alt="forge"> <img src="site/assets/shot-not-yet.webp" width="200" alt="not yet"> <img src="site/assets/shot-ten-of-ten.webp" width="200" alt="ten of ten"></p>
 
 ## What it does
 
@@ -18,7 +18,7 @@ Its sign says what it does: an English letter steps into the light, and its shad
 - **Every word opens in the same order:** the word, how it is said (written out and spoken), its meaning in English, its meaning in Tamil, and sentences from real life.
 - **It knows what you know.** Twelve words measure your level. Every word is then *new to you*, *half known* or *known*, and you can move any of them. The ten of the day come from just beyond what you know. One you knew already does not count; another takes its place.
 - **Words stay.** After a few scenes each new word is asked again, in six different ways, and later it returns just before you would forget it (FSRS).
-- **It comes to you.** New words, several in one message when the day is short, short questions you answer right in the message, and a look back in the evening. It learns which hours suit you and grows quiet when you do not answer.
+- **It comes to you.** New words, several in one message when the day is short, short questions you answer right in the message, and a look back in the evening. After the first ten it offers to put a word on your home screen, another one every two hours. It learns which hours suit you and grows quiet when you do not answer.
 - **Listen and speak.** People's recordings for more than half of the words to learn, a voice for all the others; natural Indian English and Tamil voices, as optional downloads that run on the phone. Say a word, and a teacher answers: how it was, which syllable to work on, how it sounds, and once more.
 - **In the wild.** Mark a word in any app to look it up, or share a text to Tenfold and pick the words worth learning from it.
 - **Private.** No account, no advertising, no counting. It works without internet.
