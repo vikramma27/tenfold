@@ -29,7 +29,8 @@ object Poster {
         return b }
     /** Which of today's words the home screen shows: every two hours another one that is not learnt yet, and when all are, they take turns. */
     fun current(a: App): String? { val t = a.diary.days.value["${dayOf()}"] ?: return null; val l = t.words.filter { it !in t.done }.ifEmpty { t.words }; return l.getOrNull((System.currentTimeMillis() / 7_200_000 % l.size.coerceAtLeast(1)).toInt()) }
-    suspend fun widgets(a: App) { val m = AppWidgetManager.getInstance(a); val ids = m.getAppWidgetIds(ComponentName(a, Card::class.java)); if (ids.isEmpty() || !a.started.value || !a.diary.taste.value.ready) return
+    suspend fun widgets(a: App) { val m = AppWidgetManager.getInstance(a); val ids = m.getAppWidgetIds(ComponentName(a, Card::class.java)); if (ids.isEmpty() || !a.started.value) return
+        if (!a.diary.taste.value.ready) { for (id in ids) { val v = RemoteViews(a.packageName, R.layout.card); v.setImageViewResource(R.id.picture, R.drawable.icon_start); v.setContentDescription(R.id.picture, "Tenfold"); v.setOnClickPendingIntent(R.id.picture, open(a, null)); runCatching { m.updateAppWidget(id, v) } }; return }
         withContext(Dispatchers.Default) { a.days.today(); val w = current(a) ?: return@withContext; val e = a.words.entry(w) ?: return@withContext
             for (id in ids) { val o = m.getAppWidgetOptions(id); val d = a.resources.displayMetrics.density; val x = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 480) * d).toInt(); val y = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120).coerceIn(60, 320) * d).toInt(); val f = minOf(1f, 900f / x)
                 val v = RemoteViews(a.packageName, R.layout.card); v.setImageViewBitmap(R.id.picture, draw(a, e, (x * f).toInt(), (y * f).toInt())); v.setContentDescription(R.id.picture, "${e.word}: ${e.meaning}"); v.setOnClickPendingIntent(R.id.picture, open(a, w)); runCatching { m.updateAppWidget(id, v) } } } }

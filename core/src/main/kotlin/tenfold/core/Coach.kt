@@ -32,5 +32,6 @@ object Coach {
             else -> Verdict(Rate.OFF, "Not yet.", "இன்னும் சரியாக இல்லை", if (heard) "I heard “${free.best}”. Listen closely, then say it again." else "Listen closely, then say it again.", weak, true)
         }
     }
+    val busy = Verdict(Rate.NOTHING, "The microphone is busy.", "மைக்ரோஃபோன் இப்போது கிடைக்கவில்லை", "It is not you. Another app may be using it. Try again in a moment.", -1, false)
     val silent = Verdict(Rate.NOTHING, "I did not hear you.", "உங்கள் குரல் கேட்கவில்லை", "Say it after the tone, a little louder.", -1, true)
 }

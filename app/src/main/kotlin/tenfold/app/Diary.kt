@@ -22,10 +22,11 @@ class Diary(c: Context) {
     private val sp = c.getSharedPreferences("taste", 0)
     val marks = MutableStateFlow<Map<String, Mark>>(emptyMap()); val days = MutableStateFlow<Map<String, Day>>(emptyMap()); val own = MutableStateFlow<List<Own>>(emptyList()); /** Words met elsewhere that shall come soon. */ val wishes = MutableStateFlow<List<String>>(emptyList())
     val taste = MutableStateFlow(sp.getString("v", null)?.let { runCatching { json.decodeFromString(Taste.serializer(), it) }.getOrNull() } ?: Taste())
+    init { turn = Moments.turn(taste.value.rhythm).toLong() }
     private fun <T> read(q: String, f: (String) -> T): List<T> = db.readableDatabase.rawQuery(q, null).use { x -> val o = ArrayList<T>(); while (x.moveToNext()) runCatching { o += f(x.getString(0)) }; o }
     fun open() { marks.value = read("SELECT v FROM mark") { json.decodeFromString(Mark.serializer(), it) }.associateBy { it.word }; days.value = read("SELECT v FROM day") { json.decodeFromString(Day.serializer(), it) }.associateBy { it.date }; own.value = read("SELECT v FROM own ORDER BY id") { json.decodeFromString(Own.serializer(), it) }; wishes.value = read("SELECT word FROM wish ORDER BY at") { it } }
 
-    @Synchronized fun set(t: Taste) { taste.value = t; sp.edit().putString("v", json.encodeToString(Taste.serializer(), t)).apply() }
+    @Synchronized fun set(t: Taste) { taste.value = t; turn = Moments.turn(t.rhythm).toLong(); sp.edit().putString("v", json.encodeToString(Taste.serializer(), t)).apply() }
     @Synchronized fun taste(f: (Taste) -> Taste) = set(f(taste.value))
     @Synchronized fun put(m: Mark) { db.writableDatabase.insertWithOnConflict("mark", null, ContentValues().apply { put("word", m.word); put("v", json.encodeToString(Mark.serializer(), m)) }, SQLiteDatabase.CONFLICT_REPLACE); marks.value = marks.value + (m.word to m) }
     @Synchronized fun put(d: Day) { db.writableDatabase.insertWithOnConflict("day", null, ContentValues().apply { put("date", d.date); put("v", json.encodeToString(Day.serializer(), d)) }, SQLiteDatabase.CONFLICT_REPLACE); days.value = days.value + (d.date to d) }
@@ -41,11 +42,12 @@ class Diary(c: Context) {
     @Synchronized fun restore(text: String): Boolean { val k = runCatching { json.decodeFromString(Copy.serializer(), text) }.getOrNull()?.takeIf { it.kind == "tenfold" } ?: return false; val d = db.writableDatabase
         d.beginTransaction(); try { for (t in listOf("mark", "day", "own", "wish")) d.delete(t, null, null); d.setTransactionSuccessful() } finally { d.endTransaction() }; marks.value = emptyMap(); days.value = emptyMap(); own.value = emptyList(); wishes.value = emptyList()
         d.beginTransaction(); try { k.marks.forEach(::put); k.days.forEach(::put); k.own.forEach(::add); k.wishes.forEach { wish(it) }; d.setTransactionSuccessful() } finally { d.endTransaction() }; set(k.taste.copy(ready = true)); return true }
-    @Synchronized fun wipe() { val d = db.writableDatabase; for (t in listOf("mark", "day", "own", "wish")) d.delete(t, null, null); sp.edit().clear().apply(); taste.value = Taste(); open() }
+    @Synchronized fun wipe() { val d = db.writableDatabase; for (t in listOf("mark", "day", "own", "wish")) d.delete(t, null, null); sp.edit().clear().apply(); taste.value = Taste(); turn = 180; open() }
 }
 
-/** The day of a person who stays up late ends at three in the morning. */
-fun dayOf(at: Long = System.currentTimeMillis()): LocalDate = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).minusHours(3).toLocalDate()
+/** The day of a person who stays up late ends at three in the morning; for those who are awake then, while they sleep. */
+@Volatile private var turn = 180L
+fun dayOf(at: Long = System.currentTimeMillis()): LocalDate = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).minusMinutes(turn).toLocalDate()
 
 /** Hands out the ten words of the day and keeps count. */
 class Days(private val a: App) {

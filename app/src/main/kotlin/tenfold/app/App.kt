@@ -15,7 +15,7 @@ class App : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver { override fun onStart(owner: LifecycleOwner) { visible = true; scope.launch { if (ready()) cues.came() } }; override fun onStop(owner: LifecycleOwner) { visible = false; scope.launch { if (ready()) { cues.left(); Poster.widgets(this@App) } } } }) }
     suspend fun begin() { trouble.value = ""; try { withContext(Dispatchers.IO) { diary.open(); words.open(); packs.look(); ear.look() }; started.value = true; cues.plan(); withContext(Dispatchers.IO) { words.index; words.scale } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.e("Tenfold", "begin", e); trouble.value = if (noBackupFilesDir.usableSpace < 400_000_000) "The dictionary needs about 300 MB of room on the phone, and there is not enough." else "The dictionary could not be opened. Please try again." } }
     /** Waits until everything is open; for receivers that wake a sleeping app. */
-    suspend fun ready() = withTimeoutOrNull(60_000) { while (!started.value) delay(40); true } == true
+    suspend fun ready() = withTimeoutOrNull(60_000) { while (!started.value && trouble.value.isEmpty()) delay(40); started.value } == true
     /** Something was learnt: the picture on the home screen follows a little later. */
     fun changed() { later?.cancel(); later = scope.launch { delay(1200); Poster.widgets(this@App) } }
     /** The last three copies stay on the phone, for the worst case. */

@@ -35,6 +35,8 @@ class CoreTest {
         val quiet = List(24) { 0 }; val r = Rhythm(times = 5); val p = Moments.plan(r, quiet, 0); assertEquals(5, p.size); assertEquals(p.sorted(), p); assertTrue(p.all { it in r.wake..r.sleep })
         assertTrue(Moments.plan(r, quiet, 7).size < 5); assertEquals(1, Moments.plan(r, quiet, 40).size); assertTrue(Moments.plan(r.copy(on = false), quiet, 0).isEmpty())
         val night = Moments.plan(Rhythm(wake = 20 * 60, sleep = 4 * 60), quiet, 0); assertTrue(night.all { it >= 20 * 60 || it <= 4 * 60 })
+        assertEquals(180, Moments.turn(Rhythm())); val nurse = Rhythm(wake = 18 * 60, sleep = 9 * 60); assertEquals(13 * 60 + 30, Moments.turn(nurse)); assertEquals(180, Moments.turn(Rhythm(wake = 6 * 60, sleep = 2 * 60)))
+        val shift = Moments.plan(nurse, quiet, 0); assertEquals(8, shift.size); val turn = Moments.turn(nurse); assertEquals(7, Moments.ahead(shift, 17 * 60, turn)); val late = Moments.ahead(shift, 30, turn); assertTrue("$late", late in 2..5); assertTrue(Moments.ahead(shift, 20 * 60, turn) > late); assertEquals(0, Moments.ahead(shift, 8 * 60 + 50, turn))
         val hours = quiet.toMutableList().also { it[12] = 30 }; assertTrue(Moments.plan(r, hours, 0).any { it / 60 == 12 })
     }
     @Test fun releasesFromElsewhereAreRefused() {

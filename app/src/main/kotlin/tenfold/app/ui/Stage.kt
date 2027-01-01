@@ -27,7 +27,8 @@ val LocalApp = staticCompositionLocalOf<App> { error("no app") }; val LocalNav =
     fun go(p: Page) {
         if (p is Page.Show) leaves.lastOrNull { !it.going && it.page is Page.Show }?.going = true
         if (leaves.lastOrNull { !it.going }?.page == p) return; leaves += Leaf(p) }
-    fun back() { leaves.lastOrNull { !it.going }?.going = true }
+    /** One step: a second touch while the page is still leaving does nothing. */
+    fun back() { if (leaves.any { it.going }) return; leaves.lastOrNull { !it.going }?.going = true }
     /** Back to the teaching, from wherever one is. */
     fun begin() { home(); idle = false }
     fun home() { leaves.forEach { it.going = true }; tab = Tab.TODAY } }

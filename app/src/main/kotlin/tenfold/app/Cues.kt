@@ -10,7 +10,8 @@ import java.time.*
 class Cues(private val a: App) {
     private val nm get() = a.getSystemService(NotificationManager::class.java); private val am get() = a.getSystemService(AlarmManager::class.java); private val sp = a.getSharedPreferences("cues", 0); private var leftAt = 0L
     enum class What { WORD, QUIZ, EVENING }
-    fun allowed() = nm.areNotificationsEnabled()
+    fun allowed() = nm.areNotificationsEnabled() && nm.getNotificationChannel("cues")?.importance != NotificationManager.IMPORTANCE_NONE
+    /** Nothing of the old words stays in the messages. */ fun clear() = nm.cancel(CUE)
     /** Asked whether messages may come, and answered with not now: a few days of peace. */
     fun asks() = !allowed() && System.currentTimeMillis() > sp.getLong("later", 0); fun later() = sp.edit().putLong("later", System.currentTimeMillis() + 5 * 86_400_000L).apply()
     init { channel() }
@@ -24,17 +25,17 @@ class Cues(private val a: App) {
     /** The person opened the app: this is an hour that suits. */
     fun came() { a.diary.taste { t -> val h = LocalTime.now().hour; t.copy(ignored = 0, hours = t.hours.mapIndexed { i, n -> if (i == h) n + 1 else n }.let { l -> if (l.max() > 40) l.map { it / 2 } else l }) }; nm.cancel(CUE) }
     fun left() { leftAt = System.currentTimeMillis(); plan() }
-    suspend fun rang(evening: Boolean) { try { if (nm.activeNotifications.any { it.id == CUE }) a.diary.taste { it.copy(ignored = it.ignored + 1) }; if (!a.visible && System.currentTimeMillis() - leftAt > 30 * 60_000L && allowed()) withContext(Dispatchers.Default) { fire(if (evening) What.EVENING else null) }; Poster.widgets(a) } finally { plan() } }
+    /** A moment has come. */ suspend fun rang(evening: Boolean) { try { if (!a.diary.taste.value.rhythm.on) return; if (nm.activeNotifications.any { it.id == CUE }) a.diary.taste { it.copy(ignored = it.ignored + 1) }; if (!a.visible && System.currentTimeMillis() - leftAt > 30 * 60_000L && allowed()) withContext(Dispatchers.Default) { fire(if (evening) What.EVENING else null) }; Poster.widgets(a) } finally { plan() } }
     /** Decides what is worth saying now, and says it. */
-    fun fire(what: What? = null) { channel(); val t = a.days.today(); val m = a.diary.marks.value; val n = sp.getInt("n", 0); sp.edit().putInt("n", n + 1).apply()
+    fun fire(what: What? = null) { channel(); /* One that replaces another would come without a sound. */ nm.cancel(CUE); val t = a.days.today(); val m = a.diary.marks.value; val n = sp.getInt("n", 0); sp.edit().putInt("n", n + 1).apply()
         val fresh = t.words.filter { (m[it]?.met ?: 0) == 0L }; val fading = t.words.filter { (m[it]?.met ?: 0) > 0 && it !in t.done } + a.diary.due().map { it.word }.filter { it !in t.words }
         when { what == What.EVENING -> evening(t, fresh); what == What.QUIZ || what == null && fading.isNotEmpty() && (n % 2 == 1 || fresh.isEmpty()) && fresh.size <= slots() * 2 -> fading.firstOrNull()?.let(::quiz); fresh.isNotEmpty() -> word(fresh.first(), many = kotlin.math.ceil(fresh.size / slots().toDouble()).toInt().coerceIn(1, 4)) } }
     /** How many messages with new words are still to come today, this one included. */
-    private fun slots(): Int { val t = a.diary.taste.value; val n = LocalTime.now().let { it.hour * 60 + it.minute }; return (Moments.plan(t.rhythm, t.hours, t.ignored).dropLast(1).count { it > n + 5 } + 1).coerceAtLeast(1) }
+    private fun slots(): Int { val t = a.diary.taste.value; val n = LocalTime.now().let { it.hour * 60 + it.minute }; return Moments.ahead(Moments.plan(t.rhythm, t.hours, t.ignored), n, Moments.turn(t.rhythm)) + 1 }
     private fun base(title: String, text: CharSequence, open: PendingIntent) = Notification.Builder(a, "cues").setSmallIcon(R.drawable.mark).setColor(0xFFFF6B3A.toInt()).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).setCategory(Notification.CATEGORY_RECOMMENDATION).setVisibility(Notification.VISIBILITY_PUBLIC)
     private fun act(label: String, what: String, word: String, extra: String = ""): Notification.Action = Notification.Action.Builder(null, label, PendingIntent.getBroadcast(a, (what + word + extra).hashCode(), Intent(a, Touched::class.java).setAction("$what:$word:$extra").putExtra("what", what).putExtra("word", word).putExtra("extra", extra), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
     /** [many]: how many new words come one after another in this message. */
-    fun word(w: String, lead: String = "", many: Int = 1) { val e = a.words.entry(w) ?: return; val text = lead + e.meaning
+    fun word(w: String, lead: String = "", many: Int = 1) { val e = a.words.entry(w) ?: return; val text = lead + listOf(e.meaning, e.short).filter { it.isNotEmpty() }.joinToString("  ·  ")
         nm.notify(CUE, base(if (e.say.isEmpty()) w else "$w  ·  ${e.say}", text, Poster.open(a, w)).setStyle(Notification.BigPictureStyle().bigPicture(Poster.draw(a, e, 1000, 480)).setSummaryText(text)).setOnlyAlertOnce(true).addAction(act("Hear it", "hear", w)).addAction(act("Knew it", "known", w, "$many")).addAction(act(if (many > 1) "Got it, next" else "Got it", "met", w, "$many")).build()) }
     /** The answer is given right in the message. */
     fun quiz(w: String) { val e = a.words.entry(w) ?: return; val l = (listOf(e) + others(e)).map { it.word }.shuffled(); val text = listOf(e.meaning, e.short).filter { it.isNotEmpty() }.joinToString("\n")
@@ -52,7 +53,7 @@ class Cues(private val a: App) {
         }; Poster.widgets(a) }
     companion object { const val CUE = 3 }
 }
-private fun BroadcastReceiver.work(c: Context, f: suspend (App) -> Unit) { val r = goAsync(); val a = c.app; a.scope.launch { try { withTimeoutOrNull(9500) { if (a.ready()) f(a) } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.e("Tenfold", "cue", e) } finally { runCatching { r.finish() } } } }
+private fun BroadcastReceiver.work(c: Context, f: suspend (App) -> Unit) { val r = goAsync(); val a = c.app; a.scope.launch { try { withTimeoutOrNull(9500) { if (a.ready()) f(a) else /* The chain of messages never breaks. */ a.cues.plan() } } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.e("Tenfold", "cue", e) } finally { runCatching { r.finish() } } } }
 class Alarm : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val evening = i.getBooleanExtra("evening", false); work(c) { it.cues.rang(evening) } } }
 class Touched : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val what = i.getStringExtra("what") ?: return; val w = i.getStringExtra("word") ?: return; work(c) { it.cues.touched(what, w, i.getStringExtra("extra").orEmpty()) } } }
 /** After a restart, a new version or another time zone the alarm has to be set again. */
