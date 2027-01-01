@@ -1,6 +1,6 @@
 plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.compose); alias(libs.plugins.kotlin.serialization) }
 val key = providers.environmentVariable("SIGNING_FILE").orNull
-val version = 1 to "1.0.0"
+val version = 2 to "1.1.0"
 /** Only for the test of updating: where new versions are looked for. */ val updateFrom = providers.gradleProperty("updateFrom").orNull
 android {
     namespace = "tenfold.app"

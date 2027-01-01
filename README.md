@@ -6,17 +6,20 @@
 
 Tenfold is a free English–Tamil dictionary for Android that teaches at least ten new words every day. *Plummet* drops from the top of the screen. *Smoulder* glows and throws sparks. *Dwindle* gets thinner while you look at it. There are twenty-one such ways to move, each with its own light.
 
+Its sign says what it does: an English letter steps into the light, and its shadow is the Tamil one.
+
 [**Website**](https://vikramma27.github.io/tenfold/) · [**Download for Android 9 and newer**](https://github.com/vikramma27/tenfold/releases/latest/download/tenfold.apk) · [All versions](https://github.com/vikramma27/tenfold/releases)
 
 <p align="center"><img src="site/assets/shot-today.webp" width="200" alt="today"> <img src="site/assets/shot-forge.webp" width="200" alt="forge"> <img src="site/assets/shot-brittle.webp" width="200" alt="brittle"> <img src="site/assets/shot-ten-of-ten.webp" width="200" alt="ten-of-ten"></p>
 
 ## What it does
 
+- **It teaches by itself.** Open the app and the lesson is running: the word moves, a voice says it, then its meaning, its Tamil, a sentence, and the next word. Nothing has to be pressed; a touch makes it wait.
 - **Every word opens in the same order:** the word, how it is said (written out and spoken), its meaning in English, its meaning in Tamil, and sentences from real life.
-- **It knows what you know.** Eighteen words measure your level. Every word is then *new to you*, *half known* or *known*, and you can move any of them. The ten of the day come from just beyond what you know. One you knew already does not count; another takes its place.
+- **It knows what you know.** Twelve words measure your level. Every word is then *new to you*, *half known* or *known*, and you can move any of them. The ten of the day come from just beyond what you know. One you knew already does not count; another takes its place.
 - **Words stay.** After a few scenes each new word is asked again, in six different ways, and later it returns just before you would forget it (FSRS).
-- **It comes to you.** New words, short questions you answer right in the message, and a look back in the evening. It learns which hours suit you and grows quiet when you do not answer.
-- **Listen and speak.** People's recordings for more than half of the words to learn, a voice for all the others; natural Indian English and Tamil voices, and a pronunciation check that shows which letters were clear, as optional downloads that run on the phone.
+- **It comes to you.** New words, several in one message when the day is short, short questions you answer right in the message, and a look back in the evening. It learns which hours suit you and grows quiet when you do not answer.
+- **Listen and speak.** People's recordings for more than half of the words to learn, a voice for all the others; natural Indian English and Tamil voices, as optional downloads that run on the phone. Say a word, and a teacher answers: how it was, which syllable to work on, how it sounds, and once more.
 - **In the wild.** Mark a word in any app to look it up, or share a text to Tenfold and pick the words worth learning from it.
 - **Private.** No account, no advertising, no counting. It works without internet.
 
