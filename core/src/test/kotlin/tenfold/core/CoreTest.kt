@@ -29,10 +29,10 @@ class CoreTest {
     @Test fun hearing() {
         for ((w, h) in listOf("ephemeral" to "Ephemeral.", "fathom" to "fathom", "resilient" to "it is resilient", "psychology" to "psychology", "wane" to "wain", "knack" to "nack", "serene" to "sereen", "quay" to "quay", "ajar" to "a jar")) assertTrue("$w $h ${Heard.compare(w, h).share}", Heard.compare(w, h).good)
         for ((w, h) in listOf("ephemeral" to "a funeral", "fathom" to "phantom menace", "plummet" to "summit", "wane" to "rain", "serene" to "", "candid" to "can did it", "dread" to "bread", "lull" to "hello")) { val r = Heard.compare(w, h); if (w != "candid") assertFalse("$w $h ${r.share}", r.good) }
-        val r = Heard.compare("plummet", "plum"); assertTrue(r.letters.take(4).all { it }); assertFalse(r.letters.last())
+        val r = Heard.compare("plummet", "plum"); assertTrue(r.letters.take(4).all { it }); assertFalse(r.letters.last()); val v = Coach.judge("plummet", "plum·met", "PLUM-it", r, false, 1); assertEquals(1, v.weak); assertTrue(v.more, "the end, “it”" in v.more); assertTrue(v.again); assertEquals(Rate.SPOT, Coach.judge("plummet", "plum·met", "PLUM-it", Heard.compare("plummet", "Plummet."), false, 1).rate); assertEquals(Rate.GOOD, Coach.judge("plummet", "plum·met", "PLUM-it", Heard.compare("plummet", "summit"), true, 1).rate); assertEquals(Rate.NOTHING, Coach.judge("plummet", "plummet", "", Heard.compare("plummet", ""), false, 1).rate); assertFalse(Coach.judge("plummet", "plum·met", "PLUM-it", Heard.compare("plummet", "hello"), false, 3).again); assertEquals(listOf(0..3, 4..6), Coach.parts("plummet", "plum·met")); assertEquals(listOf(0..6), Coach.parts("plummet", "pl·met"))
     }
     @Test fun momentsStayInsideTheDay() {
-        val quiet = List(24) { 0 }; val r = Rhythm(); val p = Moments.plan(r, quiet, 0); assertEquals(5, p.size); assertEquals(p.sorted(), p); assertTrue(p.all { it in r.wake..r.sleep })
+        val quiet = List(24) { 0 }; val r = Rhythm(times = 5); val p = Moments.plan(r, quiet, 0); assertEquals(5, p.size); assertEquals(p.sorted(), p); assertTrue(p.all { it in r.wake..r.sleep })
         assertTrue(Moments.plan(r, quiet, 7).size < 5); assertEquals(1, Moments.plan(r, quiet, 40).size); assertTrue(Moments.plan(r.copy(on = false), quiet, 0).isEmpty())
         val night = Moments.plan(Rhythm(wake = 20 * 60, sleep = 4 * 60), quiet, 0); assertTrue(night.all { it >= 20 * 60 || it <= 4 * 60 })
         val hours = quiet.toMutableList().also { it[12] = 30 }; assertTrue(Moments.plan(r, hours, 0).any { it / 60 == 12 })

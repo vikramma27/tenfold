@@ -27,23 +27,26 @@ class Cues(private val a: App) {
     /** Decides what is worth saying now, and says it. */
     fun fire(what: What? = null) { channel(); val t = a.days.today(); val m = a.diary.marks.value; val n = sp.getInt("n", 0); sp.edit().putInt("n", n + 1).apply()
         val fresh = t.words.filter { (m[it]?.met ?: 0) == 0L }; val fading = t.words.filter { (m[it]?.met ?: 0) > 0 && it !in t.done } + a.diary.due().map { it.word }.filter { it !in t.words }
-        when { what == What.EVENING -> evening(t, fresh); what == What.QUIZ || what == null && fading.isNotEmpty() && (n % 2 == 1 || fresh.isEmpty()) -> fading.firstOrNull()?.let(::quiz); fresh.isNotEmpty() -> word(fresh.first()) } }
+        when { what == What.EVENING -> evening(t, fresh); what == What.QUIZ || what == null && fading.isNotEmpty() && (n % 2 == 1 || fresh.isEmpty()) && fresh.size <= slots() * 2 -> fading.firstOrNull()?.let(::quiz); fresh.isNotEmpty() -> word(fresh.first(), many = kotlin.math.ceil(fresh.size / slots().toDouble()).toInt().coerceIn(1, 4)) } }
+    /** How many messages with new words are still to come today, this one included. */
+    private fun slots(): Int { val t = a.diary.taste.value; val n = LocalTime.now().let { it.hour * 60 + it.minute }; return (Moments.plan(t.rhythm, t.hours, t.ignored).dropLast(1).count { it > n + 5 } + 1).coerceAtLeast(1) }
     private fun base(title: String, text: CharSequence, open: PendingIntent) = Notification.Builder(a, "cues").setSmallIcon(R.drawable.mark).setColor(0xFFFF6B3A.toInt()).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).setCategory(Notification.CATEGORY_RECOMMENDATION).setVisibility(Notification.VISIBILITY_PUBLIC)
     private fun act(label: String, what: String, word: String, extra: String = ""): Notification.Action = Notification.Action.Builder(null, label, PendingIntent.getBroadcast(a, (what + word + extra).hashCode(), Intent(a, Touched::class.java).setAction("$what:$word:$extra").putExtra("what", what).putExtra("word", word).putExtra("extra", extra), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
-    fun word(w: String, lead: String = "") { val e = a.words.entry(w) ?: return; val text = lead + e.meaning
-        nm.notify(CUE, base(if (e.say.isEmpty()) w else "$w  ·  ${e.say}", text, Poster.open(a, w)).setStyle(Notification.BigPictureStyle().bigPicture(Poster.draw(a, e, 1000, 480)).setSummaryText(text)).addAction(act("Hear it", "hear", w)).addAction(act("Knew it", "known", w)).addAction(act("Got it", "met", w)).build()) }
+    /** [many]: how many new words come one after another in this message. */
+    fun word(w: String, lead: String = "", many: Int = 1) { val e = a.words.entry(w) ?: return; val text = lead + e.meaning
+        nm.notify(CUE, base(if (e.say.isEmpty()) w else "$w  ·  ${e.say}", text, Poster.open(a, w)).setStyle(Notification.BigPictureStyle().bigPicture(Poster.draw(a, e, 1000, 480)).setSummaryText(text)).setOnlyAlertOnce(true).addAction(act("Hear it", "hear", w)).addAction(act("Knew it", "known", w, "$many")).addAction(act(if (many > 1) "Got it, next" else "Got it", "met", w, "$many")).build()) }
     /** The answer is given right in the message. */
     fun quiz(w: String) { val e = a.words.entry(w) ?: return; val l = (listOf(e) + others(e)).map { it.word }.shuffled(); val text = listOf(e.meaning, e.short).filter { it.isNotEmpty() }.joinToString("\n")
         nm.notify(CUE, base("Which word was this?", text, Poster.open(a, null, true)).setStyle(Notification.BigTextStyle().bigText(text)).also { b -> l.forEach { b.addAction(act(it, "pick", w, it)) } }.build()) }
     private fun others(e: Entry) = Sitting.others(a, e, 2)
-    private fun evening(t: Day, fresh: List<String>) { val left = Ten.SIZE - t.done.size
-        if (left <= 0) { val next = "Tonight they settle. Tomorrow ten more."; val text = t.words.joinToString(", ") + ".\n" + next; nm.notify(CUE, base("Ten of ten", text, Poster.open(a, null)).setStyle(Notification.BigTextStyle().bigText(text)).build()) }
-        else { val min = (left * .6 + fresh.size * .4).toInt().coerceAtLeast(1); val names = t.words.filter { it !in t.done }; val text = "About $min min for " + names.take(3).joinToString(", ") + if (names.size > 3) " and ${names.size - 3} more" else ""; nm.notify(CUE, base(if (left == Ten.SIZE) "Your ten words are waiting" else "$left of your ten are left", text, Poster.open(a, null, true)).setStyle(Notification.BigTextStyle().bigText(text)).build()) } }
+    private fun evening(t: Day, fresh: List<String>) { val left = t.words.size - t.done.size
+        if (left <= 0) { val next = "Tonight they settle. Tomorrow ten more."; val text = t.words.joinToString(", ") + ".\n" + next; nm.notify(CUE, base(if (t.words.size == 10) "Ten of ten" else "All ${t.words.size} learnt", text, Poster.open(a, null)).setStyle(Notification.BigTextStyle().bigText(text)).build()) }
+        else { val min = (left * .6 + fresh.size * .4).toInt().coerceAtLeast(1); val names = t.words.filter { it !in t.done }; val text = "About $min min for " + names.take(3).joinToString(", ") + if (names.size > 3) " and ${names.size - 3} more" else ""; nm.notify(CUE, base(if (t.done.isEmpty()) "Your ten words are waiting" else "$left of your ten are left", text, Poster.open(a, null, true)).setStyle(Notification.BigTextStyle().bigText(text)).build()) } }
     suspend fun touched(what: String, w: String, extra: String) { a.diary.taste { it.copy(ignored = 0, hours = it.hours.mapIndexed { i, n -> if (i == LocalTime.now().hour) n + 2 else n }) }; val e = a.words.entry(w) ?: return
         when (what) {
-            "hear" -> { a.days.meet(w); withTimeoutOrNull(8000) { withContext(Dispatchers.Default) { a.sounds.say(e) } } }
-            "known" -> { val n = withContext(Dispatchers.Default) { a.days.swap(w) }; if (n != null) withContext(Dispatchers.Default) { word(n, "Then take this one: ") } else nm.cancel(CUE) }
-            "met" -> { a.days.meet(w); nm.cancel(CUE) }
+            "hear" -> { withTimeoutOrNull(8000) { withContext(Dispatchers.Default) { a.sounds.say(e) } } }
+            "known" -> { val n = withContext(Dispatchers.Default) { a.days.swap(w) }; if (n != null) withContext(Dispatchers.Default) { word(n, "Then take this one: ", extra.toIntOrNull() ?: 1) } else nm.cancel(CUE) }
+            "met" -> { a.days.meet(w); val left = (extra.toIntOrNull() ?: 1) - 1; val n = if (left > 0) a.days.today().words.firstOrNull { (a.diary.marks.value[it]?.met ?: 0) == 0L } else null; if (n != null) withContext(Dispatchers.Default) { word(n, many = left) } else nm.cancel(CUE) }
             "pick" -> { val ok = extra == w; a.days.answer(w, if (ok) Grade.GOOD else Grade.FORGOT); val text = e.meaning; nm.notify(CUE, base(if (ok) "Yes, $w" else "It was $w", text, Poster.open(a, w)).setStyle(Notification.BigPictureStyle().bigPicture(withContext(Dispatchers.Default) { Poster.draw(a, e, 1000, 480) }).setSummaryText(text)).setOnlyAlertOnce(true).setTimeoutAfter(120_000).build()) }
         }; Poster.widgets(a) }
     companion object { const val CUE = 3 }

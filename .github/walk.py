@@ -44,8 +44,8 @@ def back(): sh('input keyevent 4'); time.sleep(1)
 def greet():
     """The first minutes: the opening, the test, the rhythm, the voices."""
     touch('Begin', s=120)
-    for n in range(1, 19): wait(f'{n} of 18'); touch('Half known' if n % 3 else 'New to me', scroll=True)
-    wait('You know about', part=True, s=40); time.sleep(2); touch('Continue', scroll=True); touch("No messages, thanks", scroll=True); touch('Show me my ten', scroll=True); wait("Start today's words", scroll=True, s=60)
+    for n in range(1, 13): wait(f'{n} of 12'); touch('Half known' if n % 3 else 'New to me', scroll=True)
+    wait('You know about', part=True, s=40); time.sleep(2); touch('Continue', scroll=True); touch("No messages, thanks", scroll=True); touch('Start without them', scroll=True); wait('Got it', s=60)
 def sit(n):
     """Meets n words and answers what is asked in between."""
     k = 0
@@ -56,22 +56,28 @@ def sit(n):
         elif "I don't remember" in l or 'Close' in l: touch("I don't remember", scroll=True)
         else: time.sleep(.5)
 
+def learnt():
+    """What the list of today says; the lesson rests meanwhile."""
+    touch("Today's words", s=60); t = wait('still to meet', part=True).get('text'); touch('Back'); return t
+left = lambda t: int(re.search(r'(\d+) still', t)[1])
 sh(f'am start -W -n {PKG}/tenfold.app.Main'); wait('Begin', s=120); time.sleep(2); shot('opening'); greet(); shot('today')
-touch("Start today's words", scroll=True); time.sleep(2); shot('word'); sit(4); shot('sitting'); touch('Back' if find('Back') is not None else 'Close'); time.sleep(1.5)
-sh(f'am force-stop {PKG}'); t = time.time(); sh(f'am start -W -n {PKG}/tenfold.app.Main'); wait('Carry on', scroll=True, s=40); print('open again after', round(time.time() - t, 1), 's', flush=True); shot('after-a-restart')
+time.sleep(2); shot('word'); sit(4); shot('sitting')
+sh(f'am force-stop {PKG}'); t = time.time(); sh(f'am start -W -n {PKG}/tenfold.app.Main'); wait("Today's words", s=40); print('open again after', round(time.time() - t, 1), 's', flush=True); shot('after-a-restart')
 touch('Words'); time.sleep(3); shot('words'); write('candid'); wait('candid'); time.sleep(1); shot('search'); back(); n = [m for m in tree() if 'candid' in words(m) and not m.get('class', '').endswith('EditText')]; tap(n[0]); wait('Hear candid'); time.sleep(2); shot('candid'); back(); touch('Clear')
 touch('Settings'); touch('Voices and speaking', scroll=True); wait('Indian English voice'); time.sleep(1); shot('voices')
 # The ear and a voice as people load them; the shrunken app must still be able to run both.
 for name in ('Indian English voice', 'Check my speaking'):
     y = box(wait(name, scroll=True))[1]; b = [m for m in tree() if any(w.startswith('Download') for w in words(m)) and box(m)[1] > y]
     if not b: sh('input swipe 540 1500 540 1000 400'); time.sleep(1); y = box(wait(name))[1]; b = [m for m in tree() if any(w.startswith('Download') for w in words(m)) and box(m)[1] > y]
-    tap(b[0]); end = time.time() + 400
+    tap(b[0]); m = find('Use mobile data')
+    if m is not None: tap(m)
+    end = time.time() + 400
     while time.time() < end:
         dead(); l = tree(); y = [box(m)[1] for m in l if name in words(m)]
         if y and any('Remove' in words(m) and 0 < box(m)[1] - y[0] < 700 for m in l): print('got', name, flush=True); break
         time.sleep(2)
     else: shot('no-download'); sys.exit('download failed: ' + name)
 shot('got-both'); touch('Hear it', scroll=True); time.sleep(6); dead(); back(); time.sleep(1)
-sh(f'pm grant {PKG} android.permission.RECORD_AUDIO'); sh(f'am start -n {PKG}/tenfold.app.Wild -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT resilient'); wait('Say it yourself'); time.sleep(1.5); shot('lookup'); touch('Say it yourself'); time.sleep(7); dead(); shot('listened')
+sh(f'pm grant {PKG} android.permission.RECORD_AUDIO'); sh(f'am start -n {PKG}/tenfold.app.Wild -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT resilient'); wait('Say it yourself'); time.sleep(1.5); shot('lookup'); touch('Say it yourself'); time.sleep(3); shot('listening'); time.sleep(8); dead(); shot('listened')
 e = sh('logcat -d -v brief AndroidRuntime:E *:S'); assert PKG not in e, e[-3000:]
 print('the finished app walked the whole way')

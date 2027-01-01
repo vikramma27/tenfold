@@ -18,7 +18,7 @@ import java.util.zip.GZIPInputStream
 
 /** A part that is downloaded only when somebody wants it. */
 enum class Pack(val folder: String, val title: String, val what: String, val bytes: Long) {
-    ENGLISH("in", "Indian English voice", "Reads meanings and sentences aloud, with a natural voice", 91_015_147), TAMIL("ta", "Tamil voice", "Reads the Tamil meanings aloud", 91_113_601), EAR("ear", "Check my speaking", "Listens when you say a word, and shows which part was clear", 34_138_702)
+    ENGLISH("in", "Indian English voice", "Reads meanings and sentences aloud, with a natural voice", 91_015_147), TAMIL("ta", "Tamil voice", "Reads the Tamil meanings aloud", 91_113_601), EAR("ear", "Check my speaking", "Hears you say a word, and tells you how well it was", 34_138_702)
 }
 @Serializable class PackFile(val path: String, val url: String, val bytes: Long, val sha256: String)
 @Serializable class PackList(val folder: String, val bytes: Long, val files: List<PackFile>)
@@ -32,6 +32,7 @@ class Packs(private val a: App) {
     fun look() { for (p in Pack.entries) if (File(dir(p), "ok").exists()) states.getValue(p).value = State.Here }
     /** What is still to load: both voices share one large part. */
     fun need(p: Pack): Long { val have = lists.filterKeys { has(it) }.values.flatMap { it.files }.map { it.sha256 }.toSet(); return lists.getValue(p).files.filter { it.sha256 !in have }.sumOf { it.bytes } }
+    /** A part of it is here already. */ fun begun(p: Pack) = dir(p).let { d -> d.exists() && d.walk().any { it.isFile && it.length() > 0 } }
     fun remove(p: Pack) { jobs.remove(p)?.cancel(); states.getValue(p).value = State.Missing; a.scope.launch(Dispatchers.IO) { if (p == Pack.EAR) a.ear.close() else a.sounds.forget(); dir(p).deleteRecursively() } }
     fun stop(p: Pack) { jobs.remove(p)?.cancel(); states.getValue(p).value = State.Missing }
     @Synchronized fun get(p: Pack) { val s = states.getValue(p); if (s.value is State.Coming || s.value == State.Here) return; s.value = State.Coming(0f)
@@ -61,13 +62,26 @@ class Sounds(private val a: App) {
     fun forget() { a.scope.launch(line) { voices.values.forEach { runCatching { it.close() } }; voices.clear() } }
     fun word(e: Entry) = start { say(e) }
     fun text(key: String, s: String) = start { read(key, s) }
-    private fun start(f: suspend () -> Unit) { if (a.reel.on.value) a.reel.stop(); job?.cancel(); job = a.scope.launch(Dispatchers.Default) { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Tenfold", "sound", e) } finally { if (isActive) now.value = null } } }
+    /** A lesson, or a talk about how a word was said: many sounds and silences in a row. Any other sound ends it. */
+    fun lesson(f: suspend () -> Unit) = start { taught = true; val am = a.getSystemService(AudioManager::class.java); val q = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(how).build(); if (!silent()) am.requestAudioFocus(q); try { f() } finally { taught = false; am.abandonAudioFocusRequest(q) } }
+    /** Two notes, up for right and down for not yet. */
+    suspend fun chime(ok: Boolean) { if (silent()) return; val r = 22_050; val n = r * 42 / 100; val (f, g) = if (ok) 659.3 to 987.8 else 349.2 to 293.7; play(FloatArray(n) { i -> val t = i.toDouble() / r; fun note(h: Double, at: Double) = if (t < at) 0.0 else (kotlin.math.sin(2 * Math.PI * h * (t - at)) + .3 * kotlin.math.sin(4 * Math.PI * h * (t - at))) * kotlin.math.exp(-(t - at) * 9) * ((t - at) * 200).coerceAtMost(1.0); (.16 * (note(f, 0.0) + note(g, .12))).toFloat() }, r) {} }
+    /** Now it is your turn. */
+    suspend fun tone() { if (silent()) return; val r = 22_050; play(FloatArray(r * 12 / 100) { i -> val t = i.toDouble() / r; (.14 * kotlin.math.sin(2 * Math.PI * 880 * t) * kotlin.math.sin(Math.PI * t / .12)).toFloat() }, r) {}; delay(120) }
+    /** What the person said, as loud as the other voices. */
+    fun mine(pcm: FloatArray) = start { var top = .02f; for (v in pcm) top = maxOf(top, kotlin.math.abs(v)); val k = minOf(.8f / top, 12f); play(FloatArray(pcm.size) { pcm[it] * k }, 16_000) {} }
+    private var taught = false
+    /** Whether anything can be heard at all. */
+    fun silent() = a.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+    /** Reads a text, or lets the light run over it for as long as reading takes. */
+    suspend fun tell(key: String, s: String, f: (suspend () -> Unit)? = null) { val from = android.os.SystemClock.uptimeMillis(); val need = 500L + s.length * (if (Speech.isTamil(s)) 60 else 48); if (a.diary.taste.value.self && !silent()) (f ?: { read(key, s) })(); var gone = android.os.SystemClock.uptimeMillis() - from; if (gone < need * .6) { val t0 = gone; while (gone < need) { now.value = Now(key, (gone - t0).toFloat() / (need - t0)); delay(40); gone = android.os.SystemClock.uptimeMillis() - from }; now.value = null } }
+    private fun start(f: suspend () -> Unit) { if (a.reel.on.value) a.reel.stop(true); job?.cancel(); job = a.scope.launch(Dispatchers.Default) { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Tenfold", "sound", e) } finally { if (isActive) now.value = null } } }
 
     /** Whether the person would hear this word now. */
     fun can(e: Entry) = a.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_MUSIC) > 0 && (e.len > 0 || a.packs.has(Pack.ENGLISH))
     private var told = 0L
     /** There is no voice for this: say so in words, but not at every touch. */
-    private suspend fun mute(ta: Boolean) = withContext(Dispatchers.Main) { if (a.visible && !a.reel.on.value && System.currentTimeMillis() - told > 20_000) { told = System.currentTimeMillis(); android.widget.Toast.makeText(a, "This phone has no ${if (ta) "Tamil" else "English"} voice. You can get one under Settings, Voices and speaking.", android.widget.Toast.LENGTH_LONG).show() } }
+    private suspend fun mute(ta: Boolean) = withContext(Dispatchers.Main) { if (a.visible && !taught && !a.reel.on.value && System.currentTimeMillis() - told > 20_000) { told = System.currentTimeMillis(); android.widget.Toast.makeText(a, "This phone has no ${if (ta) "Tamil" else "English"} voice. You can get one under Settings, Voices and speaking.", android.widget.Toast.LENGTH_LONG).show() } }
     suspend fun say(e: Entry) { if (e.len > 0) recording(e) else read(e.word, e.word) }
     private suspend fun recording(e: Entry) = withContext(Dispatchers.IO) { val p = MediaPlayer(); try { a.assets.openFd("voices.bin").use { f -> p.setDataSource(f.fileDescriptor, f.startOffset + e.off, e.len.toLong()) }; p.setAudioAttributes(how); val end = CompletableDeferred<Unit>(); p.setOnCompletionListener { end.complete(Unit) }; p.setOnErrorListener { _, _, _ -> end.complete(Unit); true }; p.prepare(); val d = p.duration.coerceAtLeast(1); p.start()
         withTimeoutOrNull(d + 1500L) { while (!end.isCompleted) { now.value = Now(e.word, (p.currentPosition.toFloat() / d).coerceIn(0f, 1f)); delay(24) } }; now.value = null } finally { now.value = null; p.release() } }

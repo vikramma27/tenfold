@@ -3,7 +3,7 @@ package tenfold.core
 import kotlinx.serialization.Serializable
 
 /** When the app may speak up by itself. Times are minutes after midnight. */
-@Serializable data class Rhythm(val on: Boolean = true, val times: Int = 5, val wake: Int = 8 * 60, val sleep: Int = 22 * 60)
+@Serializable data class Rhythm(val on: Boolean = true, val times: Int = 8, val wake: Int = 8 * 60, val sleep: Int = 22 * 60)
 
 /** Finds the moments of a day for the app's own messages, and learns which hours suit the person. */
 object Moments {

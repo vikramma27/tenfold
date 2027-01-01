@@ -8,6 +8,7 @@ unsafe extern "C" {
     fn tinyasr_free(m: *mut c_void);
     fn tinyasr_set_threads(m: *mut c_void, n: u32);
     fn tinyasr_file_new(m: *const c_void, lang: *const c_char, beam: u32, err: *mut c_char, n: usize) -> *mut c_void;
+    fn tinyasr_file_set_context(f: *mut c_void, title: *const c_char, description: *const c_char, caption: *const c_char, score: f32);
     fn tinyasr_file_push(f: *mut c_void, pcm: *const f32, n: usize);
     fn tinyasr_file_finish(f: *mut c_void);
     fn tinyasr_file_next(f: *mut c_void) -> *const c_char;
@@ -25,17 +26,19 @@ pub extern "system" fn Java_tenfold_app_Ear_open(mut env: JNIEnv, _: JClass, asr
     m as jlong
 }
 
-/// The pieces that were heard, as the JSON lines of tinyasr_file_next.
+/// The pieces that were heard, as the JSON lines of tinyasr_file_next. `hint`: a word to lean towards, or null.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_tenfold_app_Ear_hear(env: JNIEnv, _: JClass, m: jlong, pcm: JFloatArray) -> jstring {
+pub extern "system" fn Java_tenfold_app_Ear_hear(mut env: JNIEnv, _: JClass, m: jlong, pcm: JFloatArray, hint: JString) -> jstring {
     let n = env.get_array_length(&pcm).unwrap_or(0).max(0) as usize;
     let mut x = vec![0f32; n];
     if m == 0 || env.get_float_array_region(&pcm, 0, &mut x).is_err() { return ptr::null_mut() }
+    let hint = if hint.is_null() { None } else { text(&mut env, &hint) };
     let mut out = String::new();
     let mut err = [0 as c_char; 256];
     unsafe {
         let f = tinyasr_file_new(m as *const c_void, c"en".as_ptr(), 4, err.as_mut_ptr(), err.len());
         if f.is_null() { return ptr::null_mut() }
+        if let Some(h) = &hint { tinyasr_file_set_context(f, h.as_ptr(), ptr::null(), ptr::null(), 0.0) }
         tinyasr_file_push(f, x.as_ptr(), n);
         tinyasr_file_finish(f);
         loop {

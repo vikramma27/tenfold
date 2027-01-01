@@ -9,9 +9,9 @@ import tenfold.core.*
 import java.time.*
 
 /** Ten words of one day. [done]: those recalled at least once that day. */
-@Serializable data class Day(val date: String, val words: List<String>, val done: Set<String> = emptySet()) { val full get() = done.size >= Ten.SIZE }
+@Serializable data class Day(val date: String, val words: List<String>, val done: Set<String> = emptySet()) { val full get() = done.size >= Ten.SIZE; /** Nothing of this day is left to learn. */ val over get() = words.isNotEmpty() && done.size >= words.size }
 /** A sentence the person made. */ @Serializable data class Own(val word: String, val text: String, val at: Long)
-@Serializable data class Taste(val level: Double = Level.START, val ready: Boolean = false, val calm: Boolean = false, val self: Boolean = true, val hours: List<Int> = List(24) { 0 }, val ignored: Int = 0, val rhythm: Rhythm = Rhythm(), val man: Boolean = false)
+@Serializable data class Taste(val level: Double = Level.START, val ready: Boolean = false, val calm: Boolean = false, val self: Boolean = true, val hours: List<Int> = List(24) { 0 }, val ignored: Int = 0, val rhythm: Rhythm = Rhythm(), val man: Boolean = false, /** The app asks for each new word to be said. */ val talk: Boolean = true)
 @Serializable private class Copy(val kind: String = "tenfold", val version: Int = 1, val marks: List<Mark>, val days: List<Day>, val own: List<Own>, val wishes: List<String>, val taste: Taste)
 
 /** Everything the app knows about the person. It stays on the phone. */
@@ -59,6 +59,10 @@ class Days(private val a: App) {
     /** Knew it already: it does not count, another one takes its place. Null when the dictionary has run out. */
     @Synchronized fun swap(w: String): String? { d.say(w, Known.KNOWN); d.taste { it.copy(level = (it.level - .03).coerceAtLeast(1.2)) }; val t = today(); val i = t.words.indexOf(w); if (i < 0) return null; val acts = t.words.filter { it != w }.mapNotNull { x -> a.words.core.firstOrNull { it.word == x }?.act }.groupingBy { it }.eachCount()
         val n = pick(1, System.nanoTime(), acts).firstOrNull() ?: return null; d.wish(n, false); d.put(t.copy(words = t.words.toMutableList().also { it[i] = n }, done = t.done - w)); return n }
+    /** It was not known after all: the word takes its old place again. */
+    @Synchronized fun back(old: String, new: String?) { d.say(old, Known.NEW); d.taste { it.copy(level = it.level + .03) }; val t = today(); val i = if (new == null) t.words.indexOf(old) else t.words.indexOf(new); if (i >= 0 && old !in t.words) d.put(t.copy(words = t.words.toMutableList().also { it[i] = old })) }
+    /** Ten were not enough. */
+    @Synchronized fun more(n: Int = 3): Int { val t = today(); val acts = t.words.mapNotNull { x -> a.words.core.firstOrNull { it.word == x }?.act }.groupingBy { it }.eachCount(); val l = pick(n, System.nanoTime(), acts).filter { it !in t.words }; l.forEach { d.wish(it, false) }; d.put(t.copy(words = t.words + l)); return l.size }
     fun meet(w: String) { d.put(Memory.meet(d.mark(w), System.currentTimeMillis())); a.changed() }
     @Synchronized fun answer(w: String, g: Grade) { val now = System.currentTimeMillis(); d.put(Memory.answer(Memory.meet(d.mark(w), now), g, now)); val t = today().let { t -> if (w in t.words) t else d.days.value["${dayOf().minusDays(1)}"] ?: t }; if (g != Grade.FORGOT && w in t.words && w !in t.done) d.put(t.copy(done = t.done + w)); a.changed() }
 }
@@ -70,10 +74,10 @@ enum class Kind { WORD, GAP, SOUND, TAMIL, SPELL, SPEAK }
 data class Ask(override val word: String, val kind: Kind, val again: Boolean = false) : Step
 
 /** One sitting: words that fade first, then the new ones, each asked again after a few others. */
-class Sitting(private val a: App, only: List<String>? = null) {
+class Sitting(private val a: App, words: List<String>? = null) { val only = words != null
     private val steps = ArrayDeque<Step>(); private var n = 0; var total = 0; private set; var past = 0; private set; val date = dayOf(); val won = ArrayList<String>()
     init { val t = a.days.today(); val m = a.diary.marks.value
-        if (only != null) only.forEach { steps += Ask(it, kind(it)) } else {
+        if (words != null) words.forEach { steps += Ask(it, kind(it)) } else {
             a.diary.due().filter { it.word !in t.words }.take(4).forEach { steps += Ask(it.word, kind(it.word)) }
             val wait = ArrayDeque(t.words.filter { (m[it]?.met ?: 0) > 0 && it !in t.done }); repeat(minOf(2, wait.size)) { steps += wait.removeFirst().let { Ask(it, kind(it)) } }
             for (w in t.words) if ((m[w]?.met ?: 0) == 0L) { steps += Meet(w); wait += w; if (wait.size >= 3) wait.removeFirst().let { steps += Ask(it, kind(it)) } }
@@ -81,6 +85,8 @@ class Sitting(private val a: App, only: List<String>? = null) {
         total = steps.size }
     private fun kind(w: String): Kind { val m = a.diary.mark(w); val e = a.words.entry(w); val i = n++; val easy = listOf(Kind.WORD, Kind.GAP, Kind.SOUND, Kind.TAMIL); val hard = listOf(Kind.SPELL, Kind.GAP, Kind.SPEAK, Kind.TAMIL, Kind.SOUND); val l = if (m.stability > 2) hard else easy
         for (k in 0..4) { val q = l[(i + k) % l.size]; if (when (q) { Kind.GAP -> e != null && gap(e) != null; Kind.TAMIL -> !e?.short.isNullOrEmpty(); Kind.SPEAK -> a.ear.ready.value; Kind.SOUND -> e != null && a.sounds.can(e); Kind.SPELL -> w.length in 3..12 && ' ' !in w; else -> true }) return q }; return Kind.WORD }
+    /** Something was learnt elsewhere in the meantime, or the day is over. */
+    fun stale(): Boolean { if (date != dayOf()) return true; val m = a.diary.marks.value; val t = a.days.today(); return steps.any { it is Meet && ((m[it.word]?.met ?: 0) > 0 || it.word !in t.words) } }
     val now: Step? get() = steps.firstOrNull(); val left get() = steps.size
     fun next() { if (steps.isNotEmpty()) { steps.removeFirst(); past++ } }
     /** A word that was known already makes room for another. */

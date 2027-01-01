@@ -35,7 +35,10 @@ private val airs = mapOf(
 private const val CODE = """
 uniform float2 r; uniform float t; uniform float4 a; uniform float4 b; uniform float lift;
 layout(color) uniform half4 c0; layout(color) uniform half4 c1; layout(color) uniform half4 c2;
-float hash(float2 p) { p = fract(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// Whole numbers only, and small ones: every phone's graphics chip comes to the same result, so the squares of the noise meet without a seam.
+float wrap(float x) { return x - floor((x + .5) / 289.) * 289.; }
+float stir(float x) { return wrap((34. * x + 1.) * x); }
+float hash(float2 p) { return (stir(stir(wrap(p.x)) + wrap(p.y)) + .5) / 289.; }
 float noise(float2 p) { float2 i = floor(p); float2 f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + float2(1, 0)), f.x), mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y); }
 float fbm(float2 p) { float v = noise(p) * .55; p = p * 2.03 + 7.1; v += noise(p) * .28; p = p * 2.01 + 3.7; return v + noise(p) * .17; }
 half4 main(float2 xy) {
@@ -46,10 +49,10 @@ half4 main(float2 xy) {
   float3 c = mix(float3(c0.rgb), float3(c1.rgb), smoothstep(.22, .95, n * .75 + pool * .55 * lift));
   c += float3(c2.rgb) * pow(clamp(n * 1.35 - .25, 0., 1.), b.y * 2.) * pool * .55;
   if (b.w > 0.) { float2 s = u - float2(0, -r.y / r.x * .62); float g = atan(s.x, s.y); float ray = noise(float2(g * 9. + t * .05, t * .12)) * noise(float2(g * 23. - t * .08, 3.)); c += float3(c2.rgb) * ray * b.w * smoothstep(1.7, .1, length(s)) * .55; }
-  if (b.z > 0.) { for (int k = 0; k < 2; k++) { float f = float(k); float2 g = u * (9. + 7. * f) + a.xy * t * (3. + 2. * f) + f * 9.; float2 i = floor(g); float2 o = float2(hash(i), hash(i + 7.3)) * .7 + .15; float s = hash(i + 3.1); float l = length(fract(g) - o); c += float3(c2.rgb) * smoothstep(.09, .0, l) * step(.72, s) * (.5 + .5 * sin(t * 3. * s + s * 40.)) * b.z; } }
+  if (b.z > 0.) { for (int k = 0; k < 2; k++) { float f = float(k); float2 g = u * (9. + 7. * f) + a.xy * t * (3. + 2. * f) + f * 9.; float2 i = floor(g); float2 o = float2(hash(i), hash(i + 7.)) * .7 + .15; float s = hash(i + 3.); float l = length(fract(g) - o); c += float3(c2.rgb) * smoothstep(.09, .0, l) * step(.72, s) * (.5 + .5 * sin(t * 3. * s + s * 40.)) * b.z; } }
   c *= 1. - .5 * smoothstep(.45, 1.35, length(u * float2(1., r.x / r.y * 1.5)) * 1.25);
   c *= 1. - .22 * smoothstep(.28, .55, xy.y / r.y);
-  c += (hash(xy + fract(t) * 61.) - .5) * .035;
+  c += (hash(floor(xy) + floor(fract(t) * 61.) * 7.) - .5) * .035;
   return half4(half3(clamp(c, 0., 1.)), 1.);
 }"""
 @RequiresApi(33) private class Lens { val s = RuntimeShader(CODE); val brush = ShaderBrush(s) }
