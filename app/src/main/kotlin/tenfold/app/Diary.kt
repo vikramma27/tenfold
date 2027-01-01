@@ -24,7 +24,7 @@ class Diary(c: Context) {
     val taste = MutableStateFlow(sp.getString("v", null)?.let { runCatching { json.decodeFromString(Taste.serializer(), it) }.getOrNull() } ?: Taste())
     init { turn = Moments.turn(taste.value.rhythm).toLong() }
     private fun <T> read(q: String, f: (String) -> T): List<T> = db.readableDatabase.rawQuery(q, null).use { x -> val o = ArrayList<T>(); while (x.moveToNext()) runCatching { o += f(x.getString(0)) }; o }
-    fun open() { marks.value = read("SELECT v FROM mark") { json.decodeFromString(Mark.serializer(), it) }.associateBy { it.word }; days.value = read("SELECT v FROM day") { json.decodeFromString(Day.serializer(), it) }.associateBy { it.date }; own.value = read("SELECT v FROM own ORDER BY id") { json.decodeFromString(Own.serializer(), it) }; wishes.value = read("SELECT word FROM wish ORDER BY at") { it } }
+    fun open() { marks.value = read("SELECT v FROM mark") { json.decodeFromString(Mark.serializer(), it) }.associateBy { it.word }; days.value = read("SELECT v FROM day") { json.decodeFromString(Day.serializer(), it) }.associateBy { it.date }; own.value = read("SELECT v FROM own ORDER BY id") { json.decodeFromString(Own.serializer(), it) }; wishes.value = read("SELECT word FROM wish ORDER BY at") { it }; claims() }
 
     @Synchronized fun set(t: Taste) { taste.value = t; turn = Moments.turn(t.rhythm).toLong(); sp.edit().putString("v", json.encodeToString(Taste.serializer(), t)).apply() }
     @Synchronized fun taste(f: (Taste) -> Taste) = set(f(taste.value))
@@ -34,14 +34,17 @@ class Diary(c: Context) {
     @Synchronized fun wish(w: String, on: Boolean = true) { if (on) { if (w in wishes.value) return; db.writableDatabase.insertWithOnConflict("wish", null, ContentValues().apply { put("word", w); put("at", System.currentTimeMillis()) }, SQLiteDatabase.CONFLICT_REPLACE); wishes.value = wishes.value + w } else { db.writableDatabase.delete("wish", "word=?", arrayOf(w)); wishes.value = wishes.value - w } }
     fun mark(w: String) = marks.value[w] ?: Mark(w)
     fun known(w: String, zipf: Double): Known = marks.value[w]?.known ?: Level.guess(zipf, taste.value.level)
-    fun say(w: String, k: Known) { val m = mark(w); put(if (k == Known.KNOWN) m.copy(known = k) else m.copy(known = k, stability = if (m.known == Known.KNOWN) minOf(m.stability, 3.0) else m.stability)) }
-    fun due(now: Long = System.currentTimeMillis()) = marks.value.values.filter { it.met > 0 && it.due <= now && !(it.known == Known.KNOWN && !it.asked) }.sortedBy { Memory.chance(it, now) }
+    /** What the person says about a word. The same once more changes nothing. */
+    @Synchronized fun say(w: String, k: Known) { val m = marks.value[w]; if (m?.known == k && (k != Known.KNOWN || m.asked)) return; put(Memory.say(m ?: Mark(w), k, System.currentTimeMillis())) }
+    /** Earlier versions believed "I know this" for ever. */
+    private fun claims() { val now = System.currentTimeMillis(); val l = marks.value.values.filter { it.known == Known.KNOWN && !it.asked }; if (l.isEmpty()) return; val d = db.writableDatabase; d.beginTransaction(); try { l.forEach { put(Memory.claim(it, now)) }; d.setTransactionSuccessful() } finally { d.endTransaction() } }
+    fun due(now: Long = System.currentTimeMillis()) = marks.value.values.filter { Memory.isDue(it, now) }.sortedBy { Memory.chance(it, now) }
 
     @Synchronized fun copy(): String = json.encodeToString(Copy.serializer(), Copy(marks = marks.value.values.toList(), days = days.value.values.toList(), own = own.value, wishes = wishes.value, taste = taste.value))
     /** Lays a copy over what is here. False: this is not one of ours, and nothing was touched. */
     @Synchronized fun restore(text: String): Boolean { val k = runCatching { json.decodeFromString(Copy.serializer(), text) }.getOrNull()?.takeIf { it.kind == "tenfold" } ?: return false; val d = db.writableDatabase
         d.beginTransaction(); try { for (t in listOf("mark", "day", "own", "wish")) d.delete(t, null, null); d.setTransactionSuccessful() } finally { d.endTransaction() }; marks.value = emptyMap(); days.value = emptyMap(); own.value = emptyList(); wishes.value = emptyList()
-        d.beginTransaction(); try { k.marks.forEach(::put); k.days.forEach(::put); k.own.forEach(::add); k.wishes.forEach { wish(it) }; d.setTransactionSuccessful() } finally { d.endTransaction() }; set(k.taste.copy(ready = true)); return true }
+        d.beginTransaction(); try { k.marks.forEach(::put); k.days.forEach(::put); k.own.forEach(::add); k.wishes.forEach { wish(it) }; d.setTransactionSuccessful() } finally { d.endTransaction() }; set(k.taste.copy(ready = true)); claims(); return true }
     @Synchronized fun wipe() { val d = db.writableDatabase; for (t in listOf("mark", "day", "own", "wish")) d.delete(t, null, null); sp.edit().clear().apply(); taste.value = Taste(); turn = 180; open() }
 }
 
@@ -57,16 +60,17 @@ class Days(private val a: App) {
     private fun taken() = d.marks.value.values.filter { it.met > 0 || it.known == Known.KNOWN }.map { it.word }.toSet() + d.days.value["${dayOf()}"]?.words.orEmpty()
     /** Handed out on the last days and never opened: they come again first, after the wishes. */
     private fun missed() = d.days.value.values.sortedByDescending { it.date }.take(7).flatMap { it.words }.filter { d.mark(it).met == 0L && d.mark(it).known != Known.KNOWN }.distinct()
-    private fun pick(n: Int, seed: Long, acts: Map<String, Int>): List<String> { val by = a.words.core.associateBy { it.word }; val wanted = (d.wishes.value + missed()).distinct().mapNotNull { w -> by[w] ?: a.words.zipf(w)?.let { Candidate(w, it, "", "", false) } }; return Ten.pick(a.words.core, d.taste.value.level, taken(), wanted, n, seed, acts).map { it.word } }
+    private fun pick(n: Int, seed: Long, acts: Map<String, Int>): List<String> { val by = a.words.core.associateBy { it.word }; val wanted = (d.wishes.value + missed()).distinct().mapNotNull { w -> by[w] ?: a.words.zipf(w)?.let { Candidate(w, it, "", "", false) } }; return Ten.pick(a.words.core, d.taste.value.level, taken(), wanted, n, seed, acts, d.marks.value.values.filter { it.met == 0L }.associate { it.word to it.known }).map { it.word } }
+    /** As it was before the last "I knew this", to take that back. */ private var before: Triple<String, Double, Mark?>? = null
     /** Knew it already: it does not count, another one takes its place. Null when the dictionary has run out. */
-    @Synchronized fun swap(w: String): String? { d.say(w, Known.KNOWN); d.taste { it.copy(level = (it.level - .03).coerceAtLeast(1.2)) }; val t = today(); val i = t.words.indexOf(w); if (i < 0) return null; val acts = t.words.filter { it != w }.mapNotNull { x -> a.words.core.firstOrNull { it.word == x }?.act }.groupingBy { it }.eachCount()
+    @Synchronized fun swap(w: String): String? { before = Triple(w, d.taste.value.level, d.marks.value[w]); d.say(w, Known.KNOWN); d.taste { it.copy(level = Level.knew(it.level, a.words.zipf(w) ?: it.level)) }; val t = today(); val i = t.words.indexOf(w); if (i < 0) return null; val acts = t.words.filter { it != w }.mapNotNull { x -> a.words.core.firstOrNull { it.word == x }?.act }.groupingBy { it }.eachCount()
         val n = pick(1, System.nanoTime(), acts).firstOrNull() ?: return null; d.wish(n, false); d.put(t.copy(words = t.words.toMutableList().also { it[i] = n }, done = t.done - w)); return n }
     /** It was not known after all: the word takes its old place again. */
-    @Synchronized fun back(old: String, new: String?) { d.say(old, Known.NEW); d.taste { it.copy(level = it.level + .03) }; val t = today(); val i = if (new == null) t.words.indexOf(old) else t.words.indexOf(new); if (i >= 0 && old !in t.words) d.put(t.copy(words = t.words.toMutableList().also { it[i] = old })) }
+    @Synchronized fun back(old: String, new: String?) { val b = before?.takeIf { it.first == old }; before = null; if (b != null) { d.put(b.third ?: Mark(old)); d.taste { it.copy(level = b.second) } } else d.say(old, Known.NEW); val t = today(); val i = if (new == null) t.words.indexOf(old) else t.words.indexOf(new); if (i >= 0 && old !in t.words) d.put(t.copy(words = t.words.toMutableList().also { it[i] = old })) }
     /** Ten were not enough. */
     @Synchronized fun more(n: Int = 3): Int { val t = today(); val acts = t.words.mapNotNull { x -> a.words.core.firstOrNull { it.word == x }?.act }.groupingBy { it }.eachCount(); val l = pick(n, System.nanoTime(), acts).filter { it !in t.words }; l.forEach { d.wish(it, false) }; d.put(t.copy(words = t.words + l)); return l.size }
-    fun meet(w: String) { d.put(Memory.meet(d.mark(w), System.currentTimeMillis())); a.changed() }
-    @Synchronized fun answer(w: String, g: Grade) { val now = System.currentTimeMillis(); d.put(Memory.answer(Memory.meet(d.mark(w), now), g, now)); val t = today().let { t -> if (w in t.words) t else d.days.value["${dayOf().minusDays(1)}"] ?: t }; if (g != Grade.FORGOT && w in t.words && w !in t.done) d.put(t.copy(done = t.done + w)); a.changed() }
+    @Synchronized fun meet(w: String) { d.put(Memory.meet(d.mark(w), System.currentTimeMillis())); a.changed() }
+    @Synchronized fun answer(w: String, g: Grade) { val now = System.currentTimeMillis(); val m = d.mark(w); if (g == Grade.FORGOT && !m.asked && d.days.value["${dayOf()}"]?.words?.contains(w) == true) d.taste { it.copy(level = Level.hard(it.level, a.words.zipf(w) ?: 0.0)) }; d.put(Memory.answer(Memory.meet(m, now), g, now)); val t = today().let { t -> if (w in t.words) t else d.days.value["${dayOf().minusDays(1)}"] ?: t }; if (g != Grade.FORGOT && w in t.words && w !in t.done) d.put(t.copy(done = t.done + w)); a.changed() }
 }
 
 /** What happens next in a sitting. */
@@ -77,18 +81,16 @@ data class Ask(override val word: String, val kind: Kind, val again: Boolean = f
 
 /** One sitting: words that fade first, then the new ones, each asked again after a few others. */
 class Sitting(private val a: App, words: List<String>? = null) { val only = words != null
-    private val steps = ArrayDeque<Step>(); private var n = 0; var total = 0; private set; var past = 0; private set; val date = dayOf(); val won = ArrayList<String>()
+    private val steps = ArrayDeque<Step>(); private var n = 0; var total = 0; private set; var past = 0; private set; val date = dayOf(); private val born = System.currentTimeMillis(); val won = ArrayList<String>()
     init { val t = a.days.today(); val m = a.diary.marks.value
         if (words != null) words.forEach { steps += Ask(it, kind(it)) } else {
-            a.diary.due().filter { it.word !in t.words }.take(4).forEach { steps += Ask(it.word, kind(it.word)) }
-            val wait = ArrayDeque(t.words.filter { (m[it]?.met ?: 0) > 0 && it !in t.done }); repeat(minOf(2, wait.size)) { steps += wait.removeFirst().let { Ask(it, kind(it)) } }
-            for (w in t.words) if ((m[w]?.met ?: 0) == 0L) { steps += Meet(w); wait += w; if (wait.size >= 3) wait.removeFirst().let { steps += Ask(it, kind(it)) } }
-            wait.forEach { steps += Ask(it, kind(it)) } }
+            val (met, fresh) = t.words.filter { it !in t.done }.partition { (m[it]?.met ?: 0) > 0 }
+            for (x in Course.plan(a.diary.due().map { it.word }.filter { it !in t.words }, met, fresh)) steps += if (x.teach) Meet(x.word) else Ask(x.word, kind(x.word)) }
         total = steps.size }
-    private fun kind(w: String): Kind { val m = a.diary.mark(w); val e = a.words.entry(w); val i = n++; val easy = listOf(Kind.WORD, Kind.GAP, Kind.SOUND, Kind.TAMIL); val hard = listOf(Kind.SPELL, Kind.GAP, Kind.SPEAK, Kind.TAMIL, Kind.SOUND); val l = if (m.stability > 2) hard else easy
+    private fun kind(w: String): Kind { val m = a.diary.mark(w); val e = a.words.entry(w); val i = n++; val easy = listOf(Kind.WORD, Kind.GAP, Kind.SOUND, Kind.TAMIL); val hard = listOf(Kind.SPELL, Kind.GAP, Kind.SPEAK, Kind.TAMIL, Kind.SOUND); val l = if (m.stability > 2 && m.tried) hard else easy
         for (k in 0..4) { val q = l[(i + k) % l.size]; if (when (q) { Kind.GAP -> e != null && gap(e) != null; Kind.TAMIL -> !e?.short.isNullOrEmpty(); Kind.SPEAK -> a.ear.ready.value; Kind.SOUND -> e != null && a.sounds.can(e); Kind.SPELL -> w.length in 3..12 && ' ' !in w; else -> true }) return q }; return Kind.WORD }
     /** Something was learnt elsewhere in the meantime, or the day is over. */
-    fun stale(): Boolean { if (date != dayOf()) return true; val m = a.diary.marks.value; val t = a.days.today(); return steps.any { it is Meet && ((m[it.word]?.met ?: 0) > 0 || it.word !in t.words) } }
+    fun stale(): Boolean { if (date != dayOf()) return true; val m = a.diary.marks.value; val t = a.days.today(); return steps.any { it is Meet && ((m[it.word]?.met ?: 0) > 0 || it.word !in t.words) || /* Answered in a message meanwhile. */ it is Ask && !it.again && m[it.word]?.let { x -> x.tried && x.last > born && x.due > System.currentTimeMillis() } == true } }
     val now: Step? get() = steps.firstOrNull(); val left get() = steps.size
     fun next() { if (steps.isNotEmpty()) { steps.removeFirst(); past++ } }
     /** A word that was known already makes room for another. */

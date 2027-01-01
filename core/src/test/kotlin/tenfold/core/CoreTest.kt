@@ -15,6 +15,45 @@ class CoreTest {
     @Test fun chanceFallsWithTimeAndAClockSetBackHarmsNothing() {
         val m = Memory.answer(Mark("x"), Grade.GOOD, now); assertTrue(Memory.chance(m, now + 30 * day) < Memory.chance(m, now + day)); assertEquals(1.0, Memory.chance(m, now - 9 * day), 1e-9)
     }
+    @Test fun whatIsSaidCounts() {
+        fun due(m: Mark, d: Double) = Memory.isDue(m, now + (d * day).toLong())
+        // "I know this" is believed, and looked at once after about two weeks. Right then: gone for long. Wrong: taught again.
+        val k = Memory.say(Mark("wane"), Known.KNOWN, now); assertEquals(Known.KNOWN, k.known); assertFalse(due(k, 11.0)); assertTrue(due(k, 21.0)); assertTrue((0..60).map { Memory.claim(Mark("w$it"), now).due / day }.distinct().size >= 7)
+        val yes = Memory.answer(k, Grade.GOOD, k.due); assertEquals(Known.KNOWN, yes.known); assertTrue(yes.due - k.due > 25 * day); val no = Memory.answer(k, Grade.FORGOT, k.due); assertEquals(Known.HALF, no.known); assertTrue(no.due - k.due < day)
+        // Taken back at once: as if nothing had been said.
+        assertEquals(Mark("wane"), Memory.say(k, Known.NEW, now)); assertEquals(0L, Memory.say(k, Known.HALF, now).met)
+        // A strong word that is only half known after all comes back tomorrow, a lost one now.
+        val strong = Mark("dusk", Known.KNOWN, 1, now - day, now + 200 * day, 200.0, 5.0, 6, 0); val half = Memory.say(strong, Known.HALF, now); assertFalse(due(strong, 100.0)); assertTrue(due(half, 1.0)); assertTrue(half.stability <= 3); assertTrue(due(Memory.say(strong, Known.NEW, now), 0.0))
+        // A learnt word that is called known rests at least as long as any other known one.
+        val young = Memory.answer(Mark("lull"), Grade.HARD, now); assertTrue(due(young, 2.0)); assertFalse(due(Memory.say(young, Known.KNOWN, now), 11.0))
+        // Missed three times in a row within minutes is one gap.
+        val a = Memory.answer(half, Grade.FORGOT, now); val b = Memory.answer(Memory.answer(a, Grade.FORGOT, now + 60_000), Grade.FORGOT, now + 120_000); assertEquals(a.stability, b.stability, 0.0); assertEquals(a.difficulty, b.difficulty, 0.0); assertEquals(a.wrong, b.wrong); assertTrue(b.due > now)
+        // A clock that was years ahead does not hide a word.
+        assertTrue(Memory.isDue(Memory.answer(Mark("x"), Grade.GOOD, now + 900 * day), now))
+    }
+    @Test fun theTenFollowWhatIsSaid() {
+        var l = 3.4; repeat(10) { l = Level.knew(l, l - .45) }; assertTrue("$l", l in 2.5..3.1); val down = l; repeat(10) { l = Level.hard(l, l - .45) }; assertTrue("$l", l > down); assertEquals(3.4, Level.hard(3.4, 0.5), .001); repeat(900) { l = Level.knew(l, 1.0) }; assertTrue(l >= 1.2)
+        val all = (0 until 600).map { Candidate("w$it", 2.0 + it / 200.0, "act${it % 9}", "k${it % 3}", false) }; val half = all.first { it.zipf >= 3.3 }
+        assertEquals(20, (1L..20L).count { s -> half.word in Ten.pick(all, 3.4, emptySet(), emptyList(), 10, s, said = mapOf(half.word to Known.HALF)).map { it.word } })
+        assertEquals("b", Course.turn(listOf("a", "b"), "a")); assertEquals("a", Course.turn(listOf("a", "b"), "b")); assertEquals("a", Course.turn(listOf("a", "b"), "gone")); assertNull(Course.turn(emptyList(), "a"))
+    }
+    @Test fun lessonMixesOldAndNew() {
+        val due = (1..50).map { "d$it" }; val new = (1..10).map { "n$it" }; val p = Course.plan(due, listOf("m"), new); assertEquals(20, p.count { it.word[0] == 'd' }); assertEquals(new, p.filter { it.teach }.map { it.word }); assertEquals((new + "m").toSet(), p.filter { !it.teach && it.word[0] != 'd' }.map { it.word }.toSet()); assertEquals(41, p.size); assertTrue(p.take(6).any { it.teach })
+        for (w in new) { val i = p.indexOfFirst { it.word == w }; val j = p.indexOfLast { it.word == w }; assertTrue("$w $i $j", j > i) }; assertEquals("d1", p[0].word)
+        assertEquals(listOf("n1", "n1"), Course.plan(emptyList(), emptyList(), listOf("n1")).map { it.word }); assertTrue(Course.plan(emptyList(), emptyList(), emptyList()).isEmpty())
+    }
+    /** Half a year with a person whose real memory is not the one the app assumes. They open the app once a day, and every second day go on after the lesson. */
+    @Test fun tenADayStay() {
+        for ((skill, least) in listOf(1.0 to .82, .5 to .76)) { var met = 0; var held = 0.0; var asks = 0; val days = 180
+            repeat(2) { seed -> val r = java.util.Random(seed + 7L); val marks = HashMap<String, Mark>(); val real = HashMap<String, Mark>()
+                for (x in 0 until days) { if (r.nextDouble() < .1) continue; var t = now + x * day
+                    fun ask(w: String, again: Boolean = false) { asks++; t += 8_000; val m = real[w]!!; val knew = r.nextDouble() < Memory.chance(m, t); val ok = knew || r.nextDouble() < .25; val q = Memory.answer(m, if (knew) Grade.GOOD else Grade.FORGOT, t); real[w] = q.copy(stability = maxOf(q.stability, (if (knew) .3 else .5) * skill)); marks[w] = Memory.answer(marks[w]!!, if (!ok) Grade.FORGOT else if (again) Grade.HARD else Grade.GOOD, t); if (!ok && !again) { t += 30_000; asks++; marks[w] = Memory.answer(marks[w]!!, Grade.HARD, t) } }
+                    fun due() = marks.values.filter { Memory.isDue(it, t) && it.met < now + x * day }.sortedBy { Memory.chance(it, t) }.map { it.word }
+                    for (s in Course.plan(due(), emptyList(), (0..9).map { "$x-$it" })) if (s.teach) { t += 25_000; marks[s.word] = Memory.meet(Mark(s.word), t); real[s.word] = Mark(s.word, met = t, last = t, stability = 1.6 * skill * Math.exp(r.nextGaussian() / 2), difficulty = (5.2 + 1.6 * r.nextGaussian()).coerceIn(1.0, 10.0)) } else ask(s.word)
+                    if (x % 2 == 0) for (s in Course.plan(due(), emptyList(), emptyList())) ask(s.word) }
+                met += real.size; held += real.values.sumOf { Memory.chance(it, now + days * day) } }
+            println("skill $skill: of ${met / 2} words ${(held / 2).toInt()} are there after half a year, ${asks / 2 / days} questions a day"); assertTrue("$skill: ${held / met}", held / met >= least) }
+    }
     @Test fun levelFollowsTheAnswers() {
         val words = listOf(4.6, 4.2, 3.9, 3.6, 3.3, 3.0, 2.7, 2.4, 2.1)
         for (true_ in listOf(2.6, 3.3, 4.0)) { val e = Level.estimate(words.map { it to if (it > true_ + .2) Known.KNOWN else if (it < true_ - .2) Known.NEW else Known.HALF }); assertEquals(true_, e, 0.35) }

@@ -26,6 +26,11 @@ object Level {
         return mean / sum
     }
 
+    /** A word that was to be taught was known: the next ones are rarer. The more surprising it is, the further. */
+    fun knew(at: Double, zipf: Double) = (at - .08 * (1 - chance(zipf, at))).coerceIn(1.2, 5.5)
+    /** A new word did not stay even for minutes: a little more common ones. */
+    fun hard(at: Double, zipf: Double) = (at + .06 * chance(zipf, at)).coerceIn(1.2, 5.5)
+
     /** The app's belief about a word nobody spoke about yet. */
     fun guess(zipf: Double, at: Double): Known = when { zipf >= at + EDGE -> Known.KNOWN; zipf >= at - EDGE -> Known.HALF; else -> Known.NEW }
     /** Four in five on either side. */

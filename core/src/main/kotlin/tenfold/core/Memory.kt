@@ -20,6 +20,7 @@ enum class Grade { FORGOT, HARD, GOOD, EASY }
 ) {
     val asked get() = stability > 0
     val learning get() = met > 0
+    /** Really recalled or missed at least once, not only said to be known. */ val tried get() = right + wrong > 0
 }
 
 /** When to bring a word back: just before it would be forgotten. The formulas and numbers are those of FSRS 4.5 (open-spaced-repetition, MIT). */
@@ -41,8 +42,26 @@ object Memory {
 
     fun meet(m: Mark, now: Long): Mark = if (m.met > 0) m else m.copy(met = now, last = now, due = now + 10 * 60_000, known = if (m.known == Known.KNOWN) Known.HALF else m.known)
 
+    /** "I know this": believed, and looked at once more after two weeks or so. Not all on the same day. */
+    fun claim(m: Mark, now: Long): Mark { val s = maxOf(m.stability, 12.0 + Math.floorMod(m.word.hashCode(), 9)); return m.copy(known = Known.KNOWN, met = if (m.met == 0L) now else m.met, last = now, stability = s, due = now + (s * DAY).toLong()) }
+
+    /** What the person says about a word counts at once, also for when it comes back. */
+    fun say(m: Mark, k: Known, now: Long): Mark = when {
+        k == Known.KNOWN -> claim(m, now)
+        // Only said to be known until now: as if it had never been.
+        !m.tried && m.asked -> Mark(m.word, k)
+        !m.tried -> m.copy(known = k)
+        k == Known.NEW -> m.copy(known = k, stability = minOf(m.stability, 0.5), due = now)
+        else -> m.copy(known = k, stability = minOf(m.stability, 3.0), due = minOf(m.due, now + DAY / 2))
+    }
+
+    /** Time to bring it back. A clock that was set back must not hide a word for months. */
+    fun isDue(m: Mark, now: Long) = m.met > 0 && (m.due <= now || m.last > now + DAY) && !(m.known == Known.KNOWN && !m.asked)
+
     /** The mark after an answer. */
     fun answer(m: Mark, g: Grade, now: Long): Mark {
+        // Missed again a moment after it was missed: one gap in the memory, not two.
+        if (g == Grade.FORGOT && m.asked && m.wrong > 0 && m.due - m.last <= 10 * 60_000L && now - m.last in 0..30 * 60_000L) return m.copy(last = now, due = now + 10 * 60_000L)
         val n = g.ordinal + 1
         val s: Double; val d: Double
         if (!m.asked) { s = W[g.ordinal]; d = first(n) } else {
@@ -54,7 +73,7 @@ object Memory {
         val safe = s.coerceIn(0.1, 3650.0)
         // A forgotten word comes back within the same sitting or soon after; the others when nine in ten is reached.
         val wait = if (g == Grade.FORGOT) 10 * 60_000L else (safe.coerceAtLeast(0.35) * DAY).toLong()
-        val known = when { safe >= KNOWN_AFTER -> Known.KNOWN; g == Grade.FORGOT && m.known == Known.KNOWN -> Known.HALF; m.known == Known.NEW && g != Grade.FORGOT -> Known.HALF; else -> m.known }
+        val known = when { g == Grade.FORGOT && m.known == Known.KNOWN -> Known.HALF; g != Grade.FORGOT && safe >= KNOWN_AFTER -> Known.KNOWN; m.known == Known.NEW && g != Grade.FORGOT -> Known.HALF; else -> m.known }
         return m.copy(met = if (m.met == 0L) now else m.met, last = now, due = now + wait, stability = safe, difficulty = d, known = known, right = m.right + if (g == Grade.FORGOT) 0 else 1, wrong = m.wrong + if (g == Grade.FORGOT) 1 else 0)
     }
 

@@ -25,7 +25,7 @@ import tenfold.core.*
 import java.time.*
 
 /** What there is to teach right now: the rest of today's ten, else the words that are about to fade. Null: nothing. */
-private fun plan(a: App): Sitting? { val t = a.days.today(); if (!t.over) return Sitting(a).takeIf { it.left > 0 }; val due = a.diary.due().filter { it.word !in t.words }.take(12).map { it.word }; return if (due.isEmpty()) null else Sitting(a, due) }
+private fun plan(a: App): Sitting? { val t = a.days.today(); if (!t.over) return Sitting(a).takeIf { it.left > 0 }; val due = a.diary.due().filter { it.word !in t.words }.take(Course.SAVE).map { it.word }; return if (due.isEmpty()) null else Sitting(a, due) }
 
 /** The first page is the lesson itself. It begins when the app is opened and needs no button. */
 @Composable fun Today() { val a = LocalApp.current; val nav = LocalNav.current; var date by remember { mutableStateOf(dayOf()) }; var left by remember { mutableLongStateOf(0L) }

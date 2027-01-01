@@ -29,7 +29,7 @@ object Poster {
         return b }
     /** How wide for its height the last one was, held upright. */ @Volatile internal var drawn = 0f; private set
     /** Which of today's words the home screen shows: every two hours another one that is not learnt yet, and when all are, they take turns. */
-    fun current(a: App): String? { val t = a.diary.days.value["${dayOf()}"] ?: return null; val l = t.words.filter { it !in t.done }.ifEmpty { t.words }; return l.getOrNull((System.currentTimeMillis() / 7_200_000 % l.size.coerceAtLeast(1)).toInt()) }
+    fun current(a: App): String? { val t = a.diary.days.value["${dayOf()}"] ?: return null; val l = t.words.filter { it !in t.done }.ifEmpty { /* All learnt: those that need to be seen most. */ a.diary.due().map { it.word }.take(6) + t.words }; return l.getOrNull((System.currentTimeMillis() / 7_200_000 % l.size.coerceAtLeast(1)).toInt()) }
     private fun ids(a: Context) = AppWidgetManager.getInstance(a).getAppWidgetIds(ComponentName(a, Card::class.java))
     /** Whether a word stands on the home screen already. */ fun there(a: Context) = ids(a).isNotEmpty()
     /** Whether this phone lets an app ask for a place on the home screen. */ fun can(a: Context) = AppWidgetManager.getInstance(a).isRequestPinAppWidgetSupported

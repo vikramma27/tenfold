@@ -4,8 +4,11 @@
 
 **A new sign.** An English letter steps into the light, and its shadow is the Tamil one.
 
+**It remembers better.** Each lesson now saves up to 20 fading words between the new ones; before, it was four. What you say counts at once: a word you call half known comes back the next day, and "I know this" is checked once after about two weeks. Your first twelve answers decide which words come first. Too easy, and the words get rarer; too hard, and they get more common.
+
 Also new
 
+- The evening message tells you when older words are about to fade, and after a question in a message you can take another one.
 - After your first ten words the app offers to put a word on your home screen. One touch, and it is there, another one every two hours. On some phones it was cut off before; now it fits.
 - It notices a phone that cannot keep up with the moving background, and gives it a lighter one.
 - It stops listening the moment you leave the page, and "Move on" no longer praises what was not said.
