@@ -107,7 +107,8 @@ import java.io.File
         val w = t.words[2]; val new = a.days.swap(w)!!; assertTrue(a.diary.taste.value.level < at); assertFalse(w in a.days.today().words); a.days.back(w, new); assertEquals(at, a.diary.taste.value.level, 1e-9); assertEquals(t.words, a.days.today().words); assertEquals(0L, a.diary.mark(w).met)
         // Thirty fading words: twenty are saved in the lesson, between all ten new ones, the weakest first.
         val old = a.words.core.filter { it.word !in t.words && it.word != sure }.take(30).map { it.word }; old.forEachIndexed { i, x -> a.diary.put(tenfold.core.Mark(x, Known.HALF, now - 40 * day, now - (10 + i) * day, now - day, 5.0, 5.0, 2, 0)) }
-        fun steps() = Sitting(a).let { s -> generateSequence { s.now.also { s.next() } }.toList() }; var l = steps(); assertEquals(20, l.count { it is Ask && it.word in old }); assertEquals(t.words, l.filterIsInstance<Meet>().map { it.word }); assertEquals(old.last(), l[0].word)
+        fun steps() = Sitting(a).let { s -> generateSequence { s.now.also { s.next() } }.toList() }
+        val l = steps(); assertEquals(20, l.count { it is Ask && it.word in old }); assertEquals(t.words, l.filterIsInstance<Meet>().map { it.word }); assertEquals(old.last(), l[0].word)
         // Answered wrong in a message: it comes back in this very lesson. Right: it is left in peace.
         kotlinx.coroutines.runBlocking { a.cues.touched("pick", old[3], "something else"); a.cues.touched("pick", old[29], old[29]) }; assertTrue(a.diary.mark(old[3]).due < now + 15 * 60_000); assertEquals(1, a.diary.mark(old[3]).wrong); assertTrue(a.diary.mark(old[29]).due > System.currentTimeMillis() + 5 * day); assertFalse(steps().any { it.word == old[29] })
         // A strong word, called half known: tomorrow it is asked.
