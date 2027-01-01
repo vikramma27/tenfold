@@ -62,7 +62,7 @@ sh(f'am force-stop {PKG}'); t = time.time(); sh(f'am start -W -n {PKG}/tenfold.a
 touch('Words'); time.sleep(3); shot('words'); write('candid'); wait('candid'); time.sleep(1); shot('search'); back(); n = [m for m in tree() if 'candid' in words(m) and not m.get('class', '').endswith('EditText')]; tap(n[0]); wait('Hear candid'); time.sleep(2); shot('candid'); back(); touch('Clear')
 touch('Settings'); touch('Voices and speaking', scroll=True); wait('Indian English voice'); time.sleep(1); shot('voices')
 # The ear and a voice as people load them; the shrunken app must still be able to run both.
-for name in ('Indian English voice', 'The ear'):
+for name in ('Indian English voice', 'Check my speaking'):
     y = box(wait(name, scroll=True))[1]; b = [m for m in tree() if any(w.startswith('Download') for w in words(m)) and box(m)[1] > y]
     if not b: sh('input swipe 540 1500 540 1000 400'); time.sleep(1); y = box(wait(name))[1]; b = [m for m in tree() if any(w.startswith('Download') for w in words(m)) and box(m)[1] > y]
     tap(b[0]); end = time.time() + 400
