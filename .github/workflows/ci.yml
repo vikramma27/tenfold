@@ -39,6 +39,9 @@ jobs:
           - { name: start, class: "tenfold.app.JourneyTest#a_welcome,tenfold.app.JourneyTest#b_sitting", api: 34 }
           - { name: acts, class: "tenfold.app.JourneyTest#c_acts,tenfold.app.JourneyTest#d_acts,tenfold.app.JourneyTest#e_acts", api: 34 }
           - { name: pages, class: "tenfold.app.JourneyTest#f_pages,tenfold.app.JourneyTest#g_cues,tenfold.app.JourneyTest#h_otherApps,tenfold.app.JourneyTest#i_copies,tenfold.app.JourneyTest#j_listen,tenfold.app.JourneyTest#k_everyWordOpens,tenfold.app.JourneyTest#l_days", api: 34 }
+          - { name: habits, class: "tenfold.app.JourneyTest#m_dial,tenfold.app.JourneyTest#n_coach,tenfold.app.JourneyTest#q_widget", api: 34 }
+          - { name: habits-small-old, class: "tenfold.app.JourneyTest#m_dial,tenfold.app.JourneyTest#n_coach,tenfold.app.JourneyTest#q_widget", api: 29, size: "640x1136", density: "320" }
+          - { name: habits-newest, class: "tenfold.app.JourneyTest#m_dial,tenfold.app.JourneyTest#n_coach,tenfold.app.JourneyTest#q_widget", api: 36, size: "720x1600", density: "280" }
           - { name: small-old, class: "tenfold.app.JourneyTest#a_welcome,tenfold.app.JourneyTest#b_sitting", api: 29, size: "640x1136", density: "320" }
           - { name: small-old-pages, class: "tenfold.app.JourneyTest#f_pages,tenfold.app.JourneyTest#g_cues,tenfold.app.JourneyTest#h_otherApps,tenfold.app.JourneyTest#i_copies,tenfold.app.JourneyTest#j_listen,tenfold.app.JourneyTest#k_everyWordOpens,tenfold.app.JourneyTest#l_days", api: 29, size: "640x1136", density: "320" }
           - { name: big-text, class: "tenfold.app.JourneyTest#a_welcome,tenfold.app.JourneyTest#b_sitting,tenfold.app.JourneyTest#f_pages,tenfold.app.JourneyTest#h_otherApps", api: 34, font: "1.6", size: "720x1600", density: "280" }

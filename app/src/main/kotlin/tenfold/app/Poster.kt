@@ -29,6 +29,17 @@ object Poster {
         return b }
     /** Which of today's words the home screen shows: every two hours another one that is not learnt yet, and when all are, they take turns. */
     fun current(a: App): String? { val t = a.diary.days.value["${dayOf()}"] ?: return null; val l = t.words.filter { it !in t.done }.ifEmpty { t.words }; return l.getOrNull((System.currentTimeMillis() / 7_200_000 % l.size.coerceAtLeast(1)).toInt()) }
+    private fun ids(a: Context) = AppWidgetManager.getInstance(a).getAppWidgetIds(ComponentName(a, Card::class.java))
+    /** Whether a word stands on the home screen already. */ fun there(a: Context) = ids(a).isNotEmpty()
+    /** Whether this phone lets an app ask for a place on the home screen. */ fun can(a: Context) = AppWidgetManager.getInstance(a).isRequestPinAppWidgetSupported
+    private fun sp(a: Context) = a.getSharedPreferences("card", 0)
+    /** The offer comes once, after the first full day; the way in the settings stays. */
+    fun offers(a: App) = can(a) && !there(a) && !sp(a).getBoolean("offered", false) && a.diary.days.value.values.any { it.full }
+    fun offered(a: Context, yes: Boolean = true) = sp(a).edit().putBoolean("offered", yes).apply()
+    /** Android asks where to put it, and shows how it will look. False: this home screen does not take it. */
+    suspend fun pin(a: App): Boolean { offered(a); val b = withContext(Dispatchers.Default) { runCatching { a.days.today(); current(a)?.let { a.words.entry(it) }?.let { draw(a, it, 720, 330) } }.getOrNull() }
+        val x = Bundle(); if (b != null) x.putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, RemoteViews(a.packageName, R.layout.card).apply { setImageViewBitmap(R.id.picture, b) })
+        return runCatching { AppWidgetManager.getInstance(a).requestPinAppWidget(ComponentName(a, Card::class.java), x, null) }.getOrDefault(false) }
     suspend fun widgets(a: App) { val m = AppWidgetManager.getInstance(a); val ids = m.getAppWidgetIds(ComponentName(a, Card::class.java)); if (ids.isEmpty() || !a.started.value) return
         if (!a.diary.taste.value.ready) { for (id in ids) { val v = RemoteViews(a.packageName, R.layout.card); v.setImageViewResource(R.id.picture, R.drawable.icon_start); v.setContentDescription(R.id.picture, "Tenfold"); v.setOnClickPendingIntent(R.id.picture, open(a, null)); runCatching { m.updateAppWidget(id, v) } }; return }
         withContext(Dispatchers.Default) { a.days.today(); val w = current(a) ?: return@withContext; val e = a.words.entry(w) ?: return@withContext
