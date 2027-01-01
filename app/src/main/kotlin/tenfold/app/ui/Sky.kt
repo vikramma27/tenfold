@@ -16,7 +16,7 @@ import androidx.lifecycle.compose.*
 import kotlin.math.*
 
 /** Notices a phone that cannot keep up with the moving air, and gives it a simpler one. */
-object Strength { var weak by mutableStateOf(false); private set; /** For pictures of the full air on slow machines. */ internal var full = false; private var slow = 0
+object Strength { var weak by mutableStateOf(false); private set; /** For pictures of the full air on slow machines. */ internal var full = false; set(v) { field = v; if (v) weak = false }; private var slow = 0
     fun frame(ms: Float) { if (weak || full) return; slow = if (ms > 48) slow + 1 else maxOf(0, slow - 3); if (slow >= 24) weak = true } }
 /** False for a page that lies under another one: it rests. */ val LocalFront = staticCompositionLocalOf { true }
 /** Seconds that run while there is something to see. After [calm] seconds without a touch the scene comes to rest and costs nothing. */
