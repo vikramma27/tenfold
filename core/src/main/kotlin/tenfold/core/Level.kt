@@ -12,6 +12,10 @@ object Level {
     const val START = 3.4
     private val GRID = DoubleArray(61) { 1.0 + it * 0.08 }
 
+    /** From which zipf on a word counts as half known, and from which as known: for sorting the whole dictionary at once. */
+    fun cuts(at: Double): Pair<Double, Double> { fun cut(k: Known): Double { var a = -5.0; var b = 20.0; repeat(50) { val m = (a + b) / 2; if (guess(m, at) >= k) b = m else a = m }; return b }
+        return cut(Known.HALF) to cut(Known.KNOWN) }
+
     fun chance(zipf: Double, at: Double) = 1 / (1 + exp(-SLOPE * (zipf - at)))
 
     /** The most likely point after these answers: the word's zipf, and what was said. */

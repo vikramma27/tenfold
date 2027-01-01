@@ -41,7 +41,7 @@ private class Opening(val x: Float) : Shape { override fun createOutline(size: S
 /** While the dictionary is laid out, once after the installation. */
 @Composable private fun Raising(trouble: String) { val a = LocalApp.current; val clock = rememberClock(calm = 90f); var slow by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { delay(900); slow = true }
     Column(Modifier.fillMaxSize().sky("", house, clock).safeDrawingPadding().padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally) { Iris(List(10) { Blade(.25f, house) }, .12f + .06f * sin(clock.t), Modifier.size(190.dp), clock); Spacer(Modifier.height(34.dp))
-        if (trouble.isNotEmpty()) { Say(trouble, align = TextAlign.Center); Spacer(Modifier.height(18.dp)); Main("Try again") { a.scope.launch { a.begin() } } } else if (slow) Quiet("Setting up 65,000 words. This happens once.", align = TextAlign.Center) } }
+        if (trouble.isNotEmpty()) { Say(trouble, align = TextAlign.Center); Spacer(Modifier.height(18.dp)); Main("Try again") { a.scope.launch { a.begin() } } } else if (slow) Quiet("Setting up 55,000 words. This happens once.", align = TextAlign.Center) } }
 
 @Composable private fun Pages(nav: Nav) { val top = nav.leaves.lastOrNull { !it.going }; val solid = nav.leaves.indexOfLast { it.open.value >= 1f && !it.going }; val still = LocalStill.current
     BackHandler(top != null || nav.tab != Tab.TODAY) { if (top != null) nav.back() else nav.tab = Tab.TODAY }
