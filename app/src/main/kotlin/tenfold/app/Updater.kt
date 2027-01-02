@@ -48,7 +48,8 @@ class Updater(private val a: App) {
     fun start() { val before = sp.getInt("version", 0); val replaced = runCatching { a.packageManager.getPackageInfo(a.packageName, 0).let { it.firstInstallTime != it.lastUpdateTime } }.getOrDefault(false)
         if (before != me) { val newer = if (before == 0) replaced else before < me; sp.edit().putInt("version", me).putBoolean("fresh", newer).apply() }; fresh.value = there && sp.getBoolean("fresh", false)
         val mine = runCatching { a.packageManager.getPackageInfo(a.packageName, 0).lastUpdateTime }.getOrDefault(0)
-        if (sp.getBoolean("asked", false) && mine > sp.getLong("began", Long.MAX_VALUE)) { sp.edit().remove("asked").remove("want").apply(); a.scope.launch { if (!visible) tell("Tenfold ${BuildConfig.VERSION_NAME} is ready", "Everything is where it was. Touch to open.", null) } }
+        if (sp.getBoolean("asked", false) && mine > sp.getLong("began", Long.MAX_VALUE)) { sp.edit().remove("asked").remove("want").apply(); a.scope.launch { fun ready() { if (!visible) tell("Tenfold ${BuildConfig.VERSION_NAME} is ready", "Everything is where it was. Touch to open.", null) }
+            /* Android clears the messages of an app just after it was replaced, and may take this one along. */ ready(); delay(3000); if (nm.activeNotifications.none { it.id == 9 }) ready() } }
         val r = sp.getString("release", null)?.let { Releases.read(it, from) }; val good = r != null && r.code > me
         a.scope.launch(Dispatchers.IO) { dir.listFiles()?.filter { !good || (it != file(r!!) && it != part(r)) }?.forEach { it.delete() } }
         if (good) put(if (file(r!!).exists()) Step.READY else Step.NEW, r) else state.value = State(release = r)
