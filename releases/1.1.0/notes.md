@@ -13,6 +13,7 @@ Also new
 - It notices a phone that cannot keep up with the moving background, and gives it a lighter one.
 - It stops listening the moment you leave the page, and "Move on" no longer praises what was not said.
 - For those who work at night, the day turns while they sleep.
+- Every page can be read aloud by TalkBack from the first moment.
 - The clock for your day follows your finger from any point of the ring, every time.
 - The moving background no longer breaks into squares on some phones.
 - After a wrong answer you see what you chose and what that means.
