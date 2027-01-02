@@ -68,13 +68,15 @@ class Updater(private val a: App) {
 
     // ---------- looking
     /** True when the answer came. [aloud]: somebody waits for it and wants to know if it did not. */
-    suspend fun look(aloud: Boolean = false): Boolean { if (!there || state.value.step !in setOf(Step.REST, Step.NEW, Step.READY)) return true; val old = state.value; put(Step.LOOKING)
-        val r = try { withContext(Dispatchers.IO) { Releases.read(text(from + "latest/download/update.json"), from) } } catch (e: IOException) { null } catch (e: CancellationException) { state.value = old; throw e }
-        if (r == null) { state.value = old.copy(why = if (aloud) "I could not look just now. Is there internet?" else /* The daily look must not wipe what somebody is just reading. */ old.why); return false }
+    @Volatile private var asked = false
+    suspend fun look(aloud: Boolean = false): Boolean { /* Touched while the quiet look of the day is under way: that one answers. */ if (aloud) asked = true; if (!there || state.value.step !in setOf(Step.REST, Step.NEW, Step.READY)) return true; val old = state.value; put(Step.LOOKING)
+        val r = try { withContext(Dispatchers.IO) { Releases.read(text(from + "latest/download/update.json"), from) } } catch (e: IOException) { null } catch (e: CancellationException) { asked = false; state.value = old; throw e }
+        val loud = aloud || asked; asked = false
+        if (r == null) { state.value = old.copy(why = if (loud) "I could not look just now. Is there internet?" else /* The daily look must not wipe what somebody is just reading. */ old.why); return false }
         looked.value = System.currentTimeMillis(); val same = old.release?.sha256 == r.sha256; sp.edit().putLong("looked", looked.value).putString("release", json.encodeToString(Release.serializer(), r)).apply { if (!same) remove("later") }.apply(); if (!same) later.value = 0
         when (Releases.fit(r, me, Build.VERSION.SDK_INT)) { Releases.Fit.NEW -> { if (!same) withContext(Dispatchers.IO) { dir.listFiles()?.forEach { it.delete() } }; val here = file(r).exists(); put(if (here) Step.READY else Step.NEW, r)
                 if (will.value.self) { if (here) ready() else get(will.value.mobile, false) } else if (!visible && sp.getInt("told", 0) != r.code) { sp.edit().putInt("told", r.code).apply(); tell("Tenfold ${r.name} is here", r.news(false).firstOrNull() ?: "Touch to see it.", "update") } }
-            Releases.Fit.PHONE_TOO_OLD -> put(Step.REST, r, why = if (aloud) "Version ${r.name} needs a newer Android than this phone has. This version goes on working." else ""); else -> put(Step.REST, r) }
+            Releases.Fit.PHONE_TOO_OLD -> put(Step.REST, r, why = if (loud) "Version ${r.name} needs a newer Android than this phone has. This version goes on working." else ""); else -> put(Step.REST, r) }
         return true }
     /** GitHub sees the address of the network, as any website does, and that somebody asked for Tenfold; nothing about the phone. */
     private fun connect(url: String) = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 15_000; readTimeout = 30_000; useCaches = false; setRequestProperty("User-Agent", "Tenfold"); setRequestProperty("Accept-Encoding", "identity") }
