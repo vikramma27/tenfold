@@ -20,7 +20,7 @@ def shot(n):
 def dead():
     if not sh(f'pidof {PKG}').strip(): shot('stopped'); sys.exit('the app is not running any more')
 def wait(w, part=False, s=30, scroll=False, last=False):
-    end = time.time() + s; i = 0
+    end = time.time() + (max(s, 100) if scroll else s); i = 0
     while time.time() < end:
         n = find(w, part, last)
         if n is not None: return n
